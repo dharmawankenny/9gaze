@@ -22,7 +22,6 @@ import 'package:flutter/material.dart';
 
 import 'package:kensa_9gaze/db/app_database.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
-import 'package:kensa_9gaze/services/thumbnail_renderer.dart';
 
 /// Renders one [GazeSlot] photo inside a clipped frame of [renderSize].
 ///
@@ -37,7 +36,6 @@ class GazeSlotImage extends StatefulWidget {
     this.overrideTranslateY,
     this.overrideScale,
     this.overrideRotation,
-    this.useDetailThumb = false,
   });
 
   final GazeSlot slot;
@@ -47,10 +45,6 @@ class GazeSlotImage extends StatefulWidget {
   final double? overrideTranslateY;
   final double? overrideScale;
   final double? overrideRotation;
-
-  /// When true, paint the 192 px thumbnail instead of the camera
-  /// original. Used while repositioning so a pinch stays cheap.
-  final bool useDetailThumb;
 
   @override
   State<GazeSlotImage> createState() => _GazeSlotImageState();
@@ -73,8 +67,7 @@ class _GazeSlotImageState extends State<GazeSlotImage> {
     super.didUpdateWidget(old);
     final pathChanged = old.slot.imagePath != widget.slot.imagePath;
     final sizeChanged = old.renderSize != widget.renderSize;
-    final thumbChanged = old.useDetailThumb != widget.useDetailThumb;
-    if (pathChanged || sizeChanged || thumbChanged) {
+    if (pathChanged || sizeChanged) {
       _image?.dispose();
       _image = null;
       _loadImage();
@@ -93,19 +86,10 @@ class _GazeSlotImageState extends State<GazeSlotImage> {
     final target = _targetWidth();
 
     try {
-      String absPath;
-      if (widget.useDetailThumb) {
-        absPath = await ImageStorage.resolveThumbAbsPath(
-          widget.slot.imagePath,
-          ThumbSize.px192,
-        );
-        if (!File(absPath).existsSync()) {
-          absPath = await ImageStorage.resolveAbsPath(widget.slot.imagePath);
-        }
-      } else {
-        absPath = await ImageStorage.resolveAbsPath(widget.slot.imagePath);
-      }
-
+      // Always the camera original, downscaled to the frame.
+      // The 192 px file is already cropped, so painting the slot
+      // matrix on it zooms the picture a second time.
+      final absPath = await ImageStorage.resolveAbsPath(widget.slot.imagePath);
       final file = File(absPath);
       if (!file.existsSync()) return;
 

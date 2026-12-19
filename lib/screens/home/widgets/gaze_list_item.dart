@@ -3,12 +3,13 @@
 // row area is tappable via InkWell to navigate to the detail
 // screen.
 //
-// The thumbnail on the left renders a 3x3 micro-grid reflecting
-// the gaze's layout flags:
+// The thumbnail on the left renders a micro-grid of the gaze:
 //   Standard    : 96×96 container, 32×32 cells.
 //   Compact     : 96×48 container, 32×16 cells.
 //   Dual-primary: centre cell splits top/bottom into two 32×16
 //                 halves inside the standard 96×96 container.
+//   Vertical    : 96×96 container. Cells stay 2:1 and the stack
+//                 is contained, so two cells fill the tile.
 
 import 'dart:io';
 
@@ -195,8 +196,8 @@ class GazeListItem extends StatelessWidget {
 
 // ── Thumbnail grid ───────────────────────────────────────────────
 
-/// Mosaic for one gaze. A vertical stack is scaled into the same
-/// 96 px tile so a 10-cell gaze does not stretch the row.
+/// Mosaic for one gaze. A vertical stack keeps its real shape
+/// inside the 96 px tile instead of stretching the row.
 class _GazeThumbnailGrid extends StatelessWidget {
   const _GazeThumbnailGrid({required this.gaze, required this.slots});
 
@@ -271,7 +272,11 @@ class _GazeThumbnailGrid extends StatelessWidget {
   }
 }
 
-/// Vertical stack fitted inside the 96 px list tile.
+/// Vertical stack contained in the 96 px list tile.
+///
+/// A cell is twice as wide as it is tall. Two cells are a square
+/// and fill the tile. Three or more are taller, so the width
+/// shrinks and the sides of the tile stay empty.
 class _VerticalMosaic extends StatelessWidget {
   const _VerticalMosaic({required this.gaze, required this.slotMap});
 
@@ -281,17 +286,25 @@ class _VerticalMosaic extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = gaze.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
-    final cellH = 96.0 / count;
-    return Column(
-      children: [
-        for (var i = 0; i < count; i++)
-          _ThumbnailCell(
-            direction: GazeDirection.primary,
-            slot: slotMap[verticalSlotAt(i).name],
-            width: 96,
-            height: cellH,
-          ),
-      ],
+    const tile = 96.0;
+    final width = tile * 2 / count;
+    final cellH = tile / count;
+    return Center(
+      child: SizedBox(
+        width: width,
+        height: tile,
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              _ThumbnailCell(
+                direction: GazeDirection.primary,
+                slot: slotMap[verticalSlotAt(i).name],
+                width: width,
+                height: cellH,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -337,19 +350,23 @@ class _ThumbnailCell extends StatelessWidget {
       return SizedBox(width: width, height: height);
     }
 
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     return SizedBox(
       width: width,
       height: height,
       child: Image.file(
         File(thumbPath),
+        // The file path stays the same when the crop is replaced.
+        // updatedAt changes after the new JPEG is written, so this
+        // key makes the list decode that file instead of the first
+        // centered crop it cached.
+        key: ValueKey(
+          'thumb32_${filled.id}_${filled.updatedAt.millisecondsSinceEpoch}',
+        ),
         width: width,
         height: height,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.low,
         gaplessPlayback: true,
-        cacheWidth: (width * dpr).round().clamp(1, 512),
-        cacheHeight: (height * dpr).round().clamp(1, 512),
         errorBuilder: (context, error, stackTrace) {
           return const SizedBox.shrink();
         },

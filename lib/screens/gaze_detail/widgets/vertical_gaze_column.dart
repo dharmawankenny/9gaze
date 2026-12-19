@@ -3,7 +3,8 @@
 // Each cell is the full column width and half a square tall.
 // Tap an empty cell to import one or more photos. Tap a filled
 // cell to open the slot editor. Rearrange mode drags photos
-// between cells. Reposition mode pinches the 192 px preview.
+// between cells, including empty ones, and Save writes the
+// order. Reposition mode pinches the source photo.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -23,6 +24,7 @@ import 'package:kensa_9gaze/screens/slot_editor/slot_editor_screen.dart';
 import 'package:kensa_9gaze/services/face_aligner.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
 import 'package:kensa_9gaze/services/thumbnail_renderer.dart';
+import 'package:kensa_9gaze/utils/undo_redo_stack.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
 import 'package:kensa_9gaze/widgets/gaze_slot_image.dart';
 
@@ -39,6 +41,12 @@ class VerticalGazeColumn extends StatefulWidget {
     this.onPendingRepositionChanged,
     this.onSaveReposition,
     this.onCommitRepositionBound,
+    this.onSaveEdits,
+    this.onPendingReorderChanged,
+    this.onCommitEditsBound,
+    this.onUndoRearrangeBound,
+    this.onRedoRearrangeBound,
+    this.onRearrangeUndoRedoChanged,
     this.overlayBuilder,
   });
 
@@ -51,6 +59,12 @@ class VerticalGazeColumn extends StatefulWidget {
   final ValueChanged<Map<int, SlotTransformPatch>>? onPendingRepositionChanged;
   final ValueChanged<Map<int, SlotTransformPatch>>? onSaveReposition;
   final void Function(VoidCallback fn)? onCommitRepositionBound;
+  final void Function(Map<int, String> changes)? onSaveEdits;
+  final void Function(Map<int, String> changes)? onPendingReorderChanged;
+  final void Function(VoidCallback fn)? onCommitEditsBound;
+  final void Function(VoidCallback fn)? onUndoRearrangeBound;
+  final void Function(VoidCallback fn)? onRedoRearrangeBound;
+  final void Function(bool canUndo, bool canRedo)? onRearrangeUndoRedoChanged;
   final Widget Function(double width, double height)? overlayBuilder;
 
   @override
@@ -63,11 +77,19 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
   final _picking = <SlotKey>{};
   final Map<int, SlotTransformPatch> _patches = {};
 
+  /// In-memory order while rearrange mode is open. Null until the
+  /// first database snapshot arrives.
+  Map<SlotKey, GazeSlot?>? _pendingSlotMap;
+  SlotKey? _dragOverKey;
+  final UndoRedoStack<Map<SlotKey, GazeSlot?>> _rearrangeHistory =
+      UndoRedoStack();
+
   @override
   void initState() {
     super.initState();
     _stream = _slotsRepo.watchAllForGaze(widget.gazeId);
     widget.onCommitRepositionBound?.call(_commitReposition);
+    _bindRearrange();
   }
 
   @override
@@ -75,8 +97,29 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.gazeId != widget.gazeId) {
       _stream = _slotsRepo.watchAllForGaze(widget.gazeId);
+      _pendingSlotMap = null;
     }
     widget.onCommitRepositionBound?.call(_commitReposition);
+    _bindRearrange();
+    if (!oldWidget.isEditMode && widget.isEditMode) {
+      _pendingSlotMap = null;
+      _rearrangeHistory.clear();
+      _notifyRearrangeUndoRedo();
+    }
+    if (oldWidget.isEditMode && !widget.isEditMode) {
+      _pendingSlotMap = null;
+      _dragOverKey = null;
+      _rearrangeHistory.clear();
+      widget.onPendingReorderChanged?.call({});
+      _notifyRearrangeUndoRedo();
+    }
+  }
+
+  /// Hands the detail screen the same rearrange controls the 3×3 uses.
+  void _bindRearrange() {
+    widget.onCommitEditsBound?.call(_commitEdits);
+    widget.onUndoRearrangeBound?.call(_undoRearrange);
+    widget.onRedoRearrangeBound?.call(_redoRearrange);
   }
 
   /// Copies the in-progress patches up to the detail screen.
@@ -88,7 +131,7 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
       widget.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
 
   /// Empty cells from [from] downward, then wrapping to the top.
-  List<SlotKey> _emptyFrom(SlotKey from, Map<String, GazeSlot> slotMap) {
+  List<SlotKey> _emptyFrom(SlotKey from, Map<String, GazeSlot?> slotMap) {
     final order = [for (var i = 0; i < _count; i++) verticalSlotAt(i)];
     final start = order.indexOf(from);
     if (start < 0) return const [];
@@ -97,7 +140,7 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
   }
 
   /// Imports one or more photos into empty cells starting at [from].
-  Future<void> _pick(SlotKey from, Map<String, GazeSlot> slotMap) async {
+  Future<void> _pick(SlotKey from, Map<String, GazeSlot?> slotMap) async {
     final targets = _emptyFrom(from, slotMap);
     if (targets.isEmpty || !mounted) return;
 
@@ -208,26 +251,95 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     );
   }
 
-  /// Swaps two cells, or moves a photo onto an empty cell.
-  Future<void> _drop(
-    SlotKey from,
-    SlotKey to,
-    Map<String, GazeSlot> slotMap,
-  ) async {
-    if (from == to) return;
-    final source = slotMap[from.name];
-    if (source == null) return;
-    final target = slotMap[to.name];
-    if (target == null) {
-      await _slotsRepo.moveSlotKey(id: source.id, slotKey: to.name);
-      return;
+  /// Copies the database rows into the pending order once.
+  ///
+  /// An empty first snapshot must not stick, or every cell stays
+  /// blank and Save never enables.
+  void _initPendingIfNeeded(Map<String, GazeSlot> dbSlotMap) {
+    final dbHasSlot = dbSlotMap.isNotEmpty;
+    if (_pendingSlotMap != null) {
+      final pendingHasSlot = _pendingSlotMap!.values.any(
+        (slot) => slot != null,
+      );
+      if (pendingHasSlot || !dbHasSlot) return;
+      _pendingSlotMap = null;
     }
-    await _slotsRepo.swapSlotKeys(
-      idA: source.id,
-      keyA: from.name,
-      idB: target.id,
-      keyB: to.name,
+    if (!dbHasSlot) return;
+    _pendingSlotMap = {
+      for (var i = 0; i < _count; i++)
+        verticalSlotAt(i): dbSlotMap[verticalSlotAt(i).name],
+    };
+    _notifyRearrangeUndoRedo();
+  }
+
+  /// Exchanges two cells in the pending order, including an empty cell.
+  void _swapPending(SlotKey from, SlotKey to) {
+    if (from == to) return;
+    final map = _pendingSlotMap;
+    if (map == null) return;
+    _rearrangeHistory.push(Map<SlotKey, GazeSlot?>.from(map));
+    final tmp = map[from];
+    map[from] = map[to];
+    map[to] = tmp;
+    widget.onPendingReorderChanged?.call(_reorderChanges(map));
+    _notifyRearrangeUndoRedo();
+    setState(() => _dragOverKey = null);
+  }
+
+  /// Slot id to the key it should have when Save is pressed.
+  Map<int, String> _reorderChanges(Map<SlotKey, GazeSlot?> map) {
+    final targetKeyById = <int, String>{};
+    for (final entry in map.entries) {
+      final slot = entry.value;
+      if (slot == null) continue;
+      final targetKey = entry.key.name;
+      if (slot.slotKey != targetKey) {
+        targetKeyById[slot.id] = targetKey;
+      }
+    }
+    return targetKeyById;
+  }
+
+  /// Publishes the pending order for the detail screen to write.
+  void _commitEdits() {
+    final pending = _pendingSlotMap;
+    if (pending == null) return;
+    final changes = _reorderChanges(pending);
+    _pendingSlotMap = null;
+    _rearrangeHistory.clear();
+    _notifyRearrangeUndoRedo();
+    if (changes.isNotEmpty) {
+      widget.onSaveEdits?.call(changes);
+    }
+  }
+
+  void _notifyRearrangeUndoRedo() {
+    widget.onRearrangeUndoRedoChanged?.call(
+      _rearrangeHistory.canUndo,
+      _rearrangeHistory.canRedo,
     );
+  }
+
+  void _undoRearrange() {
+    final pending = _pendingSlotMap;
+    if (pending == null) return;
+    final prior = _rearrangeHistory.undo(Map<SlotKey, GazeSlot?>.from(pending));
+    if (prior == null) return;
+    _pendingSlotMap = Map<SlotKey, GazeSlot?>.from(prior);
+    widget.onPendingReorderChanged?.call(_reorderChanges(prior));
+    _notifyRearrangeUndoRedo();
+    setState(() => _dragOverKey = null);
+  }
+
+  void _redoRearrange() {
+    final pending = _pendingSlotMap;
+    if (pending == null) return;
+    final next = _rearrangeHistory.redo(Map<SlotKey, GazeSlot?>.from(pending));
+    if (next == null) return;
+    _pendingSlotMap = Map<SlotKey, GazeSlot?>.from(next);
+    widget.onPendingReorderChanged?.call(_reorderChanges(next));
+    _notifyRearrangeUndoRedo();
+    setState(() => _dragOverKey = null);
   }
 
   /// Records a finished pinch so Save can persist it.
@@ -246,10 +358,20 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
       child: StreamBuilder<List<GazeSlot>>(
         stream: _stream,
         builder: (context, snapshot) {
-          final slotMap = {
+          final dbSlotMap = {
             for (final slot in snapshot.data ?? const <GazeSlot>[])
               slot.slotKey: slot,
           };
+          if (widget.isEditMode) {
+            _initPendingIfNeeded(dbSlotMap);
+          }
+          final Map<String, GazeSlot?> slotMap =
+              widget.isEditMode && _pendingSlotMap != null
+              ? {
+                  for (final entry in _pendingSlotMap!.entries)
+                    entry.key.name: entry.value,
+                }
+              : dbSlotMap;
           return LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -292,7 +414,7 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     BuildContext context,
     AppLocalizations l10n,
     SlotKey key,
-    Map<String, GazeSlot> slotMap,
+    Map<String, GazeSlot?> slotMap,
     double width,
     double height,
   ) {
@@ -300,55 +422,100 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     final label = slotKeyLocalizedLabel(l10n, key);
     final picking = _picking.contains(key);
 
-    Widget body;
-    if (picking) {
-      body = const Center(
+    Widget frameCell() {
+      final Widget body;
+      if (picking) {
+        body = const Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2, color: kWhite),
+          ),
+        );
+      } else if (slot != null && widget.isRepositionMode) {
+        body = _VerticalPinchCell(
+          slot: slot,
+          width: width,
+          height: height,
+          onGestureEnd: (patch) => _rememberPatch(slot.id, patch),
+        );
+      } else if (slot != null) {
+        body = _Thumb(slot: slot, width: width, height: height);
+      } else {
+        body = _EmptyStackCell(label: label, height: height);
+      }
+
+      return Semantics(
+        label: label,
+        button: true,
         child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(strokeWidth: 2, color: kWhite),
+          width: width,
+          height: height,
+          child: ColoredBox(
+            color: kDarkBlue.withValues(alpha: 0.5),
+            child: body,
+          ),
         ),
       );
-    } else if (slot != null && widget.isRepositionMode) {
-      body = _VerticalPinchCell(
-        slot: slot,
-        width: width,
-        height: height,
-        onGestureEnd: (patch) => _rememberPatch(slot.id, patch),
-      );
-    } else if (slot != null) {
-      body = _Thumb(slot: slot, width: width, height: height);
-    } else {
-      body = _EmptyStackCell(label: label, height: height);
     }
 
-    final framed = Semantics(
-      label: label,
-      button: true,
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: ColoredBox(color: kDarkBlue.withValues(alpha: 0.5), child: body),
-      ),
-    );
+    if (widget.isEditMode) {
+      final hovering = _dragOverKey == key;
+      Widget cellWithChrome() {
+        return SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              frameCell(),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Icon(
+                  Icons.drag_indicator,
+                  size: 14,
+                  color: kWhite.withValues(alpha: 0.6),
+                ),
+              ),
+              if (hovering)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: kAccentBlue, width: 2),
+                    color: kAccentBlue.withValues(alpha: 0.15),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
 
-    if (widget.isEditMode && slot != null) {
       return DragTarget<SlotKey>(
-        onAcceptWithDetails: (details) {
-          _drop(details.data, key, slotMap);
+        onWillAcceptWithDetails: (details) {
+          if (details.data == key) return false;
+          setState(() => _dragOverKey = key);
+          return true;
         },
+        onLeave: (_) {
+          if (_dragOverKey == key) setState(() => _dragOverKey = null);
+        },
+        onAcceptWithDetails: (details) => _swapPending(details.data, key),
         builder: (context, candidate, rejected) {
-          return LongPressDraggable<SlotKey>(
+          return Draggable<SlotKey>(
             data: key,
-            feedback: Material(
-              color: Colors.transparent,
-              child: SizedBox(
-                width: width * 0.6,
-                height: height * 0.6,
-                child: framed,
+            feedback: Opacity(
+              opacity: 0.75,
+              child: Material(
+                color: Colors.transparent,
+                child: SizedBox(
+                  width: width * 0.85,
+                  height: height * 0.85,
+                  child: frameCell(),
+                ),
               ),
             ),
-            child: framed,
+            childWhenDragging: Opacity(opacity: 0.3, child: cellWithChrome()),
+            child: cellWithChrome(),
           );
         },
       );
@@ -364,12 +531,13 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
                 _openEditor(key, slot);
               }
             },
-      child: framed,
+      child: frameCell(),
     );
   }
 }
 
-/// Pinch preview that paints the 192 px thumbnail.
+/// Pinch preview. The matrix is applied to the source photo,
+/// matching the crop written when reposition is saved.
 class _VerticalPinchCell extends StatefulWidget {
   const _VerticalPinchCell({
     required this.slot,
@@ -409,9 +577,29 @@ class _VerticalPinchCellState extends State<_VerticalPinchCell> {
         _startFocal = details.focalPoint;
       },
       onScaleUpdate: (details) {
-        final sw = widget.slot.sourceWidth.toDouble();
-        final sh = widget.slot.sourceHeight.toDouble();
-        final base = math.max(widget.width / sw, widget.height / sh);
+        final slot = widget.slot;
+        final sw = slot.sourceWidth.toDouble();
+        final sh = slot.sourceHeight.toDouble();
+        final fw = widget.width;
+        final fh = widget.height;
+        final hasEyes =
+            slot.eyeLeftX != null &&
+            slot.eyeLeftY != null &&
+            slot.eyeRightX != null &&
+            slot.eyeRightY != null;
+        final double base;
+        if (hasEyes) {
+          final elx = slot.eyeLeftX! * sw;
+          final ely = slot.eyeLeftY! * sh;
+          final erx = slot.eyeRightX! * sw;
+          final ery = slot.eyeRightY! * sh;
+          final span = math.sqrt(
+            math.pow(erx - elx, 2) + math.pow(ery - ely, 2),
+          );
+          base = span > 0 ? fw / span : math.max(fw / sw, fh / sh);
+        } else {
+          base = math.max(fw / sw, fh / sh);
+        }
         final total = base * _startScale;
         final dx = details.focalPoint.dx - _startFocal.dx;
         final dy = details.focalPoint.dy - _startFocal.dy;
@@ -436,7 +624,6 @@ class _VerticalPinchCellState extends State<_VerticalPinchCell> {
         child: GazeSlotImage(
           slot: widget.slot,
           renderSize: Size(widget.width, widget.height),
-          useDetailThumb: true,
           overrideTranslateX: _tx,
           overrideTranslateY: _ty,
           overrideScale: _scale,
@@ -448,6 +635,11 @@ class _VerticalPinchCellState extends State<_VerticalPinchCell> {
 }
 
 /// Filled cell using the 192 px thumbnail.
+///
+/// The JPEG is already cropped to the saved framing. The file path
+/// does not change when that crop is replaced, and [cacheWidth]
+/// would keep the first centered decode. [updatedAt] changes only
+/// after the new JPEG is written, so the key reloads it.
 class _Thumb extends StatelessWidget {
   const _Thumb({required this.slot, required this.width, required this.height});
 
@@ -461,14 +653,15 @@ class _Thumb extends StatelessWidget {
     if (path == null) {
       return GazeSlotImage(slot: slot, renderSize: Size(width, height));
     }
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     return Image.file(
       File(path),
+      key: ValueKey(
+        'thumb192_${slot.id}_${slot.updatedAt.millisecondsSinceEpoch}',
+      ),
       width: width,
       height: height,
       fit: BoxFit.cover,
-      cacheWidth: (width * dpr).round().clamp(1, 2048),
-      cacheHeight: (height * dpr).round().clamp(1, 2048),
+      gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) {
         return GazeSlotImage(slot: slot, renderSize: Size(width, height));
       },

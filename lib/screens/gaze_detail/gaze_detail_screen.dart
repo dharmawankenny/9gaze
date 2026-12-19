@@ -855,13 +855,6 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
           if (!_hasTransformChanged(slot, patch)) {
             continue;
           }
-          await _slotsRepo.updateTransform(
-            slot.id,
-            translateX: patch.translateX,
-            translateY: patch.translateY,
-            scale: patch.scale,
-            rotation: patch.rotation,
-          );
           try {
             await ImageStorage.generateThumbnails(
               relPath: slot.imagePath,
@@ -879,6 +872,13 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
               ),
             );
           } catch (_) {}
+          await _slotsRepo.updateTransform(
+            slot.id,
+            translateX: patch.translateX,
+            translateY: patch.translateY,
+            scale: patch.scale,
+            rotation: patch.rotation,
+          );
         }
       }
       if (!mounted) return;
@@ -2137,6 +2137,17 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                           _capturePendingRepositionChanges,
                       onSaveReposition: _captureRepositionChanges,
                       onCommitRepositionBound: (fn) => _commitReposition = fn,
+                      onSaveEdits: _captureSlotEditChanges,
+                      onPendingReorderChanged: _capturePendingReorderChanges,
+                      onCommitEditsBound: (fn) => _commitEdits = fn,
+                      onUndoRearrangeBound: (fn) => _undoRearrange = fn,
+                      onRedoRearrangeBound: (fn) => _redoRearrange = fn,
+                      onRearrangeUndoRedoChanged: (canUndo, canRedo) {
+                        _setStateSafely(() {
+                          _canUndoRearrange = canUndo;
+                          _canRedoRearrange = canRedo;
+                        });
+                      },
                       overlayBuilder: _buildOverlayLayer,
                     )
                   else

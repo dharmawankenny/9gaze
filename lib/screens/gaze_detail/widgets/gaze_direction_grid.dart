@@ -1261,7 +1261,6 @@ class _RepositionCellState extends State<_RepositionCell> {
         child: GazeSlotImage(
           slot: slot,
           renderSize: Size(widget.size, widget.height),
-          useDetailThumb: true,
           overrideTranslateX: patch.translateX,
           overrideTranslateY: patch.translateY,
           overrideScale: patch.scale,

@@ -253,16 +253,9 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
     if (_saving) return;
     setState(() => _saving = true);
 
-    await _repo.updateTransform(
-      _currentSlot.id,
-      translateX: _translateX,
-      translateY: _translateY,
-      scale: _scale,
-      rotation: _rotation,
-    );
-
-    // Regenerate thumbnails so list and detail views reflect the
-    // updated transform without needing to re-render from full res.
+    // Write the new crops before the row's timestamp changes.
+    // The home list reloads when updatedAt changes, and it must
+    // read the new files rather than the centered crop.
     try {
       await ImageStorage.generateThumbnails(
         relPath: _currentSlot.imagePath,
@@ -280,9 +273,17 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
         ),
       );
     } catch (_) {
-      // Thumbnail regeneration is best-effort; transform is already
-      // persisted and the full-resolution image remains usable.
+      // The transform still saves. List thumbs stay on the
+      // previous crop until a later save regenerates them.
     }
+
+    await _repo.updateTransform(
+      _currentSlot.id,
+      translateX: _translateX,
+      translateY: _translateY,
+      scale: _scale,
+      rotation: _rotation,
+    );
 
     if (mounted) Navigator.of(context).pop();
   }
