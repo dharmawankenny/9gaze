@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @gazeDetail.
   ///
   /// In en, this message translates to:
-  /// **'Gaze Detail'**
+  /// **'Gaze Details'**
   String get gazeDetail;
 
   /// No description provided for @gazeDetailName.
@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteGazeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete gaze?'**
+  /// **'Delete Gaze?'**
   String get deleteGazeTitle;
 
   /// No description provided for @deleteGazeMessage.
@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @lastEdited.
   ///
   /// In en, this message translates to:
-  /// **'Last edited: {date}'**
+  /// **'Last edited · {date}'**
   String lastEdited(Object date);
 
   /// No description provided for @back.
@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @editGaze.
   ///
   /// In en, this message translates to:
-  /// **'Edit gaze'**
+  /// **'Edit Gaze'**
   String get editGaze;
 
   /// No description provided for @editReposition.
@@ -275,19 +275,19 @@ abstract class AppLocalizations {
   /// No description provided for @saveToGallery.
   ///
   /// In en, this message translates to:
-  /// **'Export to Gallery'**
+  /// **'Save to Gallery'**
   String get saveToGallery;
 
   /// No description provided for @compactMode.
   ///
   /// In en, this message translates to:
-  /// **'Compact Mode?'**
+  /// **'Compact Mode'**
   String get compactMode;
 
   /// No description provided for @dualPrimary.
   ///
   /// In en, this message translates to:
-  /// **'Dual Primary?'**
+  /// **'Dual Primary'**
   String get dualPrimary;
 
   /// No description provided for @update.
@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @restartTutorial.
   ///
   /// In en, this message translates to:
-  /// **'Restart tutorial'**
+  /// **'Restart Tutorial'**
   String get restartTutorial;
 
   /// No description provided for @aboutApp.
@@ -971,7 +971,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsImportConfirmAction.
   ///
   /// In en, this message translates to:
-  /// **'Replace data'**
+  /// **'Replace Data'**
   String get settingsImportConfirmAction;
 
   /// No description provided for @settingsExportSuccess.
@@ -1013,13 +1013,13 @@ abstract class AppLocalizations {
   /// No description provided for @layoutGrid.
   ///
   /// In en, this message translates to:
-  /// **'3×3 grid'**
+  /// **'3×3 Grid'**
   String get layoutGrid;
 
   /// No description provided for @layoutVertical.
   ///
   /// In en, this message translates to:
-  /// **'Vertical stack'**
+  /// **'Vertical Stack'**
   String get layoutVertical;
 
   /// No description provided for @verticalCountLabel.

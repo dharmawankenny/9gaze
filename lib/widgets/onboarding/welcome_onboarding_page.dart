@@ -1,17 +1,13 @@
 // Full-screen welcome step for the first-run onboarding tour.
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
 
 /// Step 1: animated face, title, description, and Next CTA.
 class WelcomeOnboardingPage extends StatelessWidget {
-  const WelcomeOnboardingPage({
-    super.key,
-    required this.onNext,
-  });
+  const WelcomeOnboardingPage({super.key, required this.onNext});
 
   final VoidCallback onNext;
 
@@ -29,8 +25,8 @@ class WelcomeOnboardingPage extends StatelessWidget {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                border: Border.all(color: kWhite, width: 3),
-                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: kRim),
+                borderRadius: BorderRadius.circular(kRadiusXl),
               ),
               alignment: Alignment.center,
               child: const AnimatedGazeFace(
@@ -42,7 +38,7 @@ class WelcomeOnboardingPage extends StatelessWidget {
             Text(
               l10n.onboardingWelcomeTitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
                 color: kWhite,
@@ -53,7 +49,7 @@ class WelcomeOnboardingPage extends StatelessWidget {
             Text(
               l10n.onboardingWelcomeBody,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 16,
                 fontWeight: FontWeight.w400,
                 color: kWhite.withValues(alpha: 0.75),
@@ -66,17 +62,10 @@ class WelcomeOnboardingPage extends StatelessWidget {
               height: 56,
               child: ElevatedButton(
                 onPressed: onNext,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kAccentBlue,
-                  foregroundColor: kWhite,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  elevation: 0,
-                ),
+                style: AppTheme.primaryPill(),
                 child: Text(
                   l10n.onboardingNext,
-                  style: GoogleFonts.bricolageGrotesque(
+                  style: AppText.style(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),

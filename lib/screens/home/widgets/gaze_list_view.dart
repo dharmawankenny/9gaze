@@ -4,7 +4,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
@@ -58,9 +57,7 @@ class GazeListView extends StatelessWidget {
       return Center(
         child: Text(
           l10n.failedLoadGazes,
-          style: GoogleFonts.bricolageGrotesque(
-            color: kWhite.withValues(alpha: 0.5),
-          ),
+          style: AppText.style(color: kWhite.withValues(alpha: 0.5)),
         ),
       );
     }
@@ -107,10 +104,7 @@ class _EmptyState extends StatelessWidget {
     final messageText = Text(
       message,
       textAlign: TextAlign.center,
-      style: GoogleFonts.bricolageGrotesque(
-        color: kWhite.withValues(alpha: 0.3),
-        fontSize: 16,
-      ),
+      style: AppText.style(color: kWhite.withValues(alpha: 0.3), fontSize: 16),
     );
 
     if (isFiltered) {

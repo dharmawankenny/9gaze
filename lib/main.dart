@@ -6,7 +6,6 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
@@ -20,7 +19,6 @@ void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
-  GoogleFonts.config.allowRuntimeFetching = false;
   _useAndroidPhotoPicker();
   await ImageStorage.warmDocsRoot();
   // Touch the shared database so the drift executor is

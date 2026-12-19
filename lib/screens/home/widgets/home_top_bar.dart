@@ -1,7 +1,6 @@
 // Home header: gaze icon, title, and the settings button.
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
@@ -9,9 +8,8 @@ import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
 
 /// Renders the gaze icon, the "9Gaze" title, and a settings button.
 ///
-/// The icon replicates the original primary.svg layout: a 48×48
-/// transparent container with a 3px white border at 12px radius,
-/// housing a 24×24 animated face centred within it.
+/// The mark is a 48 px frame with a 1 px specular rim and a
+/// 24 px face.
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, required this.onOpenSettings});
 
@@ -30,8 +28,8 @@ class HomeTopBar extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              border: Border.all(color: kWhite, width: 3),
-              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: kRim),
+              borderRadius: BorderRadius.circular(kRadiusLg),
             ),
             alignment: Alignment.center,
             child: const AnimatedGazeFace.static(
@@ -48,7 +46,7 @@ class HomeTopBar extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '9Gaze',
-                  style: GoogleFonts.bricolageGrotesque(
+                  style: AppText.style(
                     fontSize: 48,
                     height: 1,
                     fontWeight: FontWeight.w800,
@@ -62,7 +60,8 @@ class HomeTopBar extends StatelessWidget {
           IconButton(
             tooltip: l10n.settings,
             onPressed: onOpenSettings,
-            icon: const Icon(Icons.settings_outlined, color: kWhite),
+            style: AppTheme.circleIcon(),
+            icon: const Icon(Icons.settings_outlined, color: kWhite, size: 24),
           ),
         ],
       ),

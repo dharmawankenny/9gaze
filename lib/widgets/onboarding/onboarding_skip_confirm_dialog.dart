@@ -3,7 +3,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 
@@ -100,9 +99,9 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
-                  color: kBlack,
-                  elevation: 12,
-                  borderRadius: BorderRadius.circular(20),
+                  color: kGlassSheet,
+                  elevation: 0,
+                  shape: AppTheme.dialogShape(),
                   clipBehavior: Clip.antiAlias,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
@@ -112,7 +111,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                       children: [
                         Text(
                           widget.title,
-                          style: GoogleFonts.bricolageGrotesque(
+                          style: AppText.style(
                             color: kWhite,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -121,7 +120,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                         const SizedBox(height: 8),
                         Text(
                           widget.body,
-                          style: GoogleFonts.bricolageGrotesque(
+                          style: AppText.style(
                             color: kWhite.withValues(alpha: 0.75),
                             fontSize: 15,
                             height: 1.4,
@@ -145,7 +144,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                                 child: Text(
                                   widget.cancelLabel,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.bricolageGrotesque(
+                                  style: AppText.style(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -167,7 +166,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                                 child: Text(
                                   widget.confirmLabel,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.bricolageGrotesque(
+                                  style: AppText.style(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

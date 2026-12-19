@@ -19,7 +19,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
@@ -1700,7 +1699,7 @@ class _EmptyCell extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 8,
                 color: kWhite.withValues(alpha: 0.25),
               ),
@@ -1708,7 +1707,7 @@ class _EmptyCell extends StatelessWidget {
             Text(
               AppLocalizations.of(context)!.tapToAdd,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 7,
                 color: kWhite.withValues(alpha: 0.15),
               ),

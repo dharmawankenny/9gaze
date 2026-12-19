@@ -5,7 +5,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
@@ -16,6 +15,7 @@ import 'package:kensa_9gaze/screens/gaze_detail/gaze_detail_screen.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_controller.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_step.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
+import 'package:kensa_9gaze/widgets/glass_panel.dart';
 import 'package:kensa_9gaze/widgets/onboarding/onboarding_scope.dart';
 import 'package:kensa_9gaze/widgets/onboarding/onboarding_target.dart';
 
@@ -159,234 +159,223 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
     // Pad above keyboard so the field stays visible.
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Drag handle ──────────────────────────────────────
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                color: kWhite.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
+    return GlassPanel(
+      sheet: true,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(kRadiusXl),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Drag handle ──────────────────────────────────────
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: kWhite.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
 
-          // ── Sheet title ──────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.gazeDetails,
-              style: GoogleFonts.bricolageGrotesque(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: kWhite,
-              ),
-            ),
-          ),
-
-          // ── Gaze detail name field ───────────────────────────────
-          OnboardingTarget(
-            step: OnboardingStep.createName,
-            targetBorderRadius: BorderRadius.circular(50),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-              decoration: BoxDecoration(
-                color: kDarkBlue,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: TextField(
-                controller: _nameController,
-                focusNode: _focusNode,
-                autofocus: true,
-                enabled: !_submitted,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _handleSubmit(),
-                style: GoogleFonts.bricolageGrotesque(
+            // ── Sheet title ──────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                l10n.gazeDetails,
+                style: AppText.style(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                   color: kWhite,
-                  fontSize: 16,
                 ),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: l10n.gazeDetailName,
-                  hintStyle: GoogleFonts.bricolageGrotesque(
-                    color: hintColor,
-                    fontSize: 16,
+              ),
+            ),
+
+            // ── Gaze detail name field ───────────────────────────────
+            OnboardingTarget(
+              step: OnboardingStep.createName,
+              targetBorderRadius: BorderRadius.circular(kRadiusMd),
+              child: RimField(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 4,
+                ),
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(kRadiusMd),
+                ),
+                child: TextField(
+                  controller: _nameController,
+                  focusNode: _focusNode,
+                  autofocus: true,
+                  enabled: !_submitted,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _handleSubmit(),
+                  style: AppText.style(color: kWhite, fontSize: 16),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: l10n.gazeDetailName,
+                    hintStyle: AppText.style(color: hintColor, fontSize: 16),
                   ),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          // ── Notes textarea ───────────────────────────────────
-          OnboardingTarget(
-            step: OnboardingStep.createNotes,
-            targetBorderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              decoration: BoxDecoration(
-                color: kDarkBlue,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: TextField(
-                controller: _notesController,
-                focusNode: _notesFocusNode,
-                enabled: !_submitted,
-                maxLines: 4,
-                minLines: 3,
-                textInputAction: TextInputAction.newline,
-                style: GoogleFonts.bricolageGrotesque(
-                  color: kWhite,
-                  fontSize: 14,
+            // ── Notes textarea ───────────────────────────────────
+            OnboardingTarget(
+              step: OnboardingStep.createNotes,
+              targetBorderRadius: BorderRadius.circular(kRadiusMd),
+              child: RimField(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
                 ),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: l10n.notesOptional,
-                  hintStyle: GoogleFonts.bricolageGrotesque(
-                    color: hintColor,
-                    fontSize: 14,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(kRadiusMd),
+                ),
+                child: TextField(
+                  controller: _notesController,
+                  focusNode: _notesFocusNode,
+                  enabled: !_submitted,
+                  maxLines: 4,
+                  minLines: 3,
+                  textInputAction: TextInputAction.newline,
+                  style: AppText.style(color: kWhite, fontSize: 14),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: l10n.notesOptional,
+                    hintStyle: AppText.style(color: hintColor, fontSize: 14),
                   ),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
 
-          if (OnboardingScope.maybeOf(context)?.isActive != true) ...[
-            Text(
-              l10n.layoutLabel,
-              style: GoogleFonts.bricolageGrotesque(
-                color: kWhite.withValues(alpha: 0.7),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            if (OnboardingScope.maybeOf(context)?.isActive != true) ...[
+              Text(
+                l10n.layoutLabel,
+                style: AppText.style(
+                  color: kWhite.withValues(alpha: 0.7),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _LayoutChoice(
-                    label: l10n.layoutGrid,
-                    selected: _layout == GazeLayout.grid3x3,
-                    onPressed: _submitted
-                        ? null
-                        : () => setState(() => _layout = GazeLayout.grid3x3),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _LayoutChoice(
-                    label: l10n.layoutVertical,
-                    selected: _layout == GazeLayout.vertical,
-                    onPressed: _submitted
-                        ? null
-                        : () => setState(() => _layout = GazeLayout.vertical),
-                  ),
-                ),
-              ],
-            ),
-            if (_layout == GazeLayout.vertical) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.verticalCountLabel,
-                      style: GoogleFonts.bricolageGrotesque(
-                        color: kWhite,
-                        fontSize: 14,
-                      ),
+                    child: _LayoutChoice(
+                      label: l10n.layoutGrid,
+                      selected: _layout == GazeLayout.grid3x3,
+                      onPressed: _submitted
+                          ? null
+                          : () => setState(() => _layout = GazeLayout.grid3x3),
                     ),
                   ),
-                  IconButton(
-                    tooltip: l10n.verticalRemoveTitle,
-                    onPressed: _submitted || _verticalCount <= kVerticalSlotMin
-                        ? null
-                        : () => setState(() => _verticalCount--),
-                    icon: const Icon(Icons.remove, color: kWhite),
-                  ),
-                  Text(
-                    '$_verticalCount',
-                    style: GoogleFonts.bricolageGrotesque(
-                      color: kWhite,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _LayoutChoice(
+                      label: l10n.layoutVertical,
+                      selected: _layout == GazeLayout.vertical,
+                      onPressed: _submitted
+                          ? null
+                          : () => setState(() => _layout = GazeLayout.vertical),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.verticalCountLabel,
-                    onPressed: _submitted || _verticalCount >= kVerticalSlotMax
-                        ? null
-                        : () => setState(() => _verticalCount++),
-                    icon: const Icon(Icons.add, color: kWhite),
                   ),
                 ],
               ),
-            ],
-            const SizedBox(height: 12),
-          ],
-
-          // ── Submit button ────────────────────────────────────
-          OnboardingTarget(
-            step: OnboardingStep.createSubmit,
-            targetBorderRadius: BorderRadius.circular(50),
-            onTargetTap: _submitted
-                ? null
-                : () {
-                    final onboarding = OnboardingScope.maybeOf(context);
-                    if (onboarding?.isActive == true &&
-                        onboarding!.currentStep ==
-                            OnboardingStep.createSubmit) {
-                      onboarding.advance(step: OnboardingStep.detailSlotsGrid);
-                    }
-                    _handleSubmit();
-                  },
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _submitted
-                    ? null
-                    : () {
-                        final onboarding = OnboardingScope.maybeOf(context);
-                        if (onboarding?.isActive == true &&
-                            onboarding!.currentStep ==
-                                OnboardingStep.createSubmit) {
-                          return;
-                        }
-                        _handleSubmit();
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _submitted
-                      ? kAccentBlue.withValues(alpha: 0.6)
-                      : kAccentBlue,
-                  foregroundColor: kWhite,
-                  disabledBackgroundColor: _submitted
-                      ? kAccentBlue.withValues(alpha: 0.6)
-                      : null,
-                  disabledForegroundColor: kWhite,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+              if (_layout == GazeLayout.vertical) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.verticalCountLabel,
+                        style: AppText.style(color: kWhite, fontSize: 14),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.verticalRemoveTitle,
+                      onPressed:
+                          _submitted || _verticalCount <= kVerticalSlotMin
+                          ? null
+                          : () => setState(() => _verticalCount--),
+                      icon: const Icon(Icons.remove, color: kWhite),
+                    ),
+                    Text(
+                      '$_verticalCount',
+                      style: AppText.style(
+                        color: kWhite,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.verticalCountLabel,
+                      onPressed:
+                          _submitted || _verticalCount >= kVerticalSlotMax
+                          ? null
+                          : () => setState(() => _verticalCount++),
+                      icon: const Icon(Icons.add, color: kWhite),
+                    ),
+                  ],
                 ),
-                child: _submitted
-                    ? _buildSubmittedContent(l10n)
-                    : _buildIdleContent(l10n),
+              ],
+              const SizedBox(height: 12),
+            ],
+
+            // ── Submit button ────────────────────────────────────
+            OnboardingTarget(
+              step: OnboardingStep.createSubmit,
+              targetBorderRadius: BorderRadius.circular(50),
+              onTargetTap: _submitted
+                  ? null
+                  : () {
+                      final onboarding = OnboardingScope.maybeOf(context);
+                      if (onboarding?.isActive == true &&
+                          onboarding!.currentStep ==
+                              OnboardingStep.createSubmit) {
+                        onboarding.advance(
+                          step: OnboardingStep.detailSlotsGrid,
+                        );
+                      }
+                      _handleSubmit();
+                    },
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _submitted
+                      ? null
+                      : () {
+                          final onboarding = OnboardingScope.maybeOf(context);
+                          if (onboarding?.isActive == true &&
+                              onboarding!.currentStep ==
+                                  OnboardingStep.createSubmit) {
+                            return;
+                          }
+                          _handleSubmit();
+                        },
+                  style: AppTheme.primaryPill(
+                    backgroundColor: _submitted
+                        ? kAccentBlue.withValues(alpha: 0.6)
+                        : kAccentBlue,
+                  ),
+                  child: _submitted
+                      ? _buildSubmittedContent(l10n)
+                      : _buildIdleContent(l10n),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -406,7 +395,7 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               l10n.created,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: kWhite,
@@ -430,7 +419,7 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               l10n.createGaze,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: kWhite,
@@ -467,21 +456,16 @@ class _LayoutChoice extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: kWhite,
-          backgroundColor: selected ? kAccentBlue : kDarkBlue,
-          side: BorderSide(
-            color: selected ? kAccentBlue : kWhite.withValues(alpha: 0.15),
-          ),
+          backgroundColor: selected ? kAccentBlue : kGlassCard,
+          side: selected ? AppTheme.buttonSide : const BorderSide(color: kRim),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(kRadiusMd),
           ),
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),
         child: Text(
           label,
-          style: GoogleFonts.bricolageGrotesque(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppText.style(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
     );

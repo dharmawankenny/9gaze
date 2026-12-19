@@ -5,13 +5,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
+import 'package:kensa_9gaze/widgets/glass_panel.dart';
 
 /// Modal bottom sheet for updating an existing [Gaze].
 ///
@@ -85,124 +85,102 @@ class _UpdateGazeSheetState extends State<UpdateGazeSheet> {
     final l10n = AppLocalizations.of(context)!;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Drag handle ──────────────────────────────────────
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                color: kWhite.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
-          // ── Sheet title ──────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.gazeDetail,
-              style: GoogleFonts.bricolageGrotesque(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: kWhite,
-              ),
-            ),
-          ),
-
-          // ── Gaze detail name field ───────────────────────────────
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-            decoration: BoxDecoration(
-              color: kDarkBlue,
-              borderRadius: BorderRadius.circular(50),
-            ),
-            child: TextField(
-              controller: _nameController,
-              autofocus: true,
-              enabled: !_submitted,
-              textInputAction: TextInputAction.next,
-              style: GoogleFonts.bricolageGrotesque(
-                color: kWhite,
-                fontSize: 16,
-              ),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: l10n.gazeDetailName,
-                hintStyle: GoogleFonts.bricolageGrotesque(
-                  color: hintColor,
-                  fontSize: 16,
+    return GlassPanel(
+      sheet: true,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(kRadiusXl),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 32 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Drag handle ──────────────────────────────────────
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: kWhite.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 12),
-
-          // ── Notes textarea ───────────────────────────────────
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            decoration: BoxDecoration(
-              color: kDarkBlue,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: TextField(
-              controller: _notesController,
-              enabled: !_submitted,
-              maxLines: 4,
-              minLines: 3,
-              textInputAction: TextInputAction.newline,
-              style: GoogleFonts.bricolageGrotesque(
-                color: kWhite,
-                fontSize: 14,
-              ),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: l10n.notesOptional,
-                hintStyle: GoogleFonts.bricolageGrotesque(
-                  color: hintColor,
-                  fontSize: 14,
+            // ── Sheet title ──────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                l10n.gazeDetail,
+                style: AppText.style(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: kWhite,
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 12),
-
-          // ── Submit button ────────────────────────────────────
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              onPressed: _submitted ? null : _handleSubmit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _submitted
-                    ? kAccentBlue.withValues(alpha: 0.6)
-                    : kAccentBlue,
-                foregroundColor: kWhite,
-                disabledBackgroundColor: _submitted
-                    ? kAccentBlue.withValues(alpha: 0.6)
-                    : null,
-                disabledForegroundColor: kWhite,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(50),
+            // ── Gaze detail name field ───────────────────────────────
+            RimField(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              borderRadius: const BorderRadius.all(Radius.circular(kRadiusMd)),
+              child: TextField(
+                controller: _nameController,
+                autofocus: true,
+                enabled: !_submitted,
+                textInputAction: TextInputAction.next,
+                style: AppText.style(color: kWhite, fontSize: 16),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  hintText: l10n.gazeDetailName,
+                  hintStyle: AppText.style(color: hintColor, fontSize: 16),
                 ),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
               ),
-              child: _submitted
-                  ? _buildSubmittedContent(l10n)
-                  : _buildIdleContent(l10n),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 12),
+
+            // ── Notes textarea ───────────────────────────────────
+            RimField(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              borderRadius: const BorderRadius.all(Radius.circular(kRadiusMd)),
+              child: TextField(
+                controller: _notesController,
+                enabled: !_submitted,
+                maxLines: 4,
+                minLines: 3,
+                textInputAction: TextInputAction.newline,
+                style: AppText.style(color: kWhite, fontSize: 14),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  hintText: l10n.notesOptional,
+                  hintStyle: AppText.style(color: hintColor, fontSize: 14),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // ── Submit button ────────────────────────────────────
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _submitted ? null : _handleSubmit,
+                style: AppTheme.primaryPill(
+                  backgroundColor: _submitted
+                      ? kAccentBlue.withValues(alpha: 0.6)
+                      : kAccentBlue,
+                ),
+                child: _submitted
+                    ? _buildSubmittedContent(l10n)
+                    : _buildIdleContent(l10n),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -222,7 +200,7 @@ class _UpdateGazeSheetState extends State<UpdateGazeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               l10n.updated,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: kWhite,
@@ -246,7 +224,7 @@ class _UpdateGazeSheetState extends State<UpdateGazeSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               l10n.updateGaze,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: kWhite,

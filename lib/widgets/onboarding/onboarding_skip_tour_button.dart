@@ -1,16 +1,12 @@
 // Skip tour control used inside onboarding tooltips and optional overlays.
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 
 /// Compact Skip tour text button for onboarding tooltips.
 class OnboardingSkipTourButton extends StatelessWidget {
-  const OnboardingSkipTourButton({
-    super.key,
-    required this.onSkip,
-  });
+  const OnboardingSkipTourButton({super.key, required this.onSkip});
 
   final VoidCallback onSkip;
 
@@ -26,10 +22,7 @@ class OnboardingSkipTourButton extends StatelessWidget {
       ),
       child: Text(
         AppLocalizations.of(context)!.onboardingSkipTour,
-        style: GoogleFonts.bricolageGrotesque(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppText.style(fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }

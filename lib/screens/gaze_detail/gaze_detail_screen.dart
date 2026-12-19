@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
@@ -19,6 +18,7 @@ import 'package:kensa_9gaze/repositories/gaze_slots_repository.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/update_gaze_sheet.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/widgets/gaze_direction_grid.dart';
+import 'package:kensa_9gaze/widgets/glass_panel.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/widgets/vertical_gaze_column.dart';
 import 'package:kensa_9gaze/services/gaze_exporter.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
@@ -246,7 +246,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            backgroundColor: const Color(0xFF0A0A0A),
+            backgroundColor: kGlassSheet,
             title: Text(l10n.verticalRemoveTitle),
             content: Text(l10n.verticalRemoveMessage),
             actions: [
@@ -318,7 +318,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
           backgroundColor: Colors.redAccent,
           content: Text(
             l10n.exportFailed(result.error ?? ''),
-            style: GoogleFonts.bricolageGrotesque(color: kWhite),
+            style: AppText.style(color: kWhite),
           ),
         ),
       );
@@ -1161,10 +1161,9 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
     final updated = await showModalBottomSheet<Gaze>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.black,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      sheetAnimationStyle: AppTheme.sheetMotion,
       builder: (_) => UpdateGazeSheet(gaze: _current),
     );
 
@@ -1519,13 +1518,10 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
         child: Padding(
           // Lift panel above keyboard.
           padding: EdgeInsets.only(bottom: keyboardInset),
-          child: Container(
+          child: GlassPanel(
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: kDarkBlue,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            highlightOnFocus: true,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 // Hard cap prevents RenderFlex overflow on small heights.
@@ -1587,13 +1583,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                             if (_isOnboardingTextAdd()) return;
                             _handleAddOverlay();
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: kDarkBlue,
-                            foregroundColor: kWhite,
-                            side: BorderSide(
-                              color: kWhite.withValues(alpha: 0.2),
-                            ),
-                          ),
+                          style: AppTheme.primaryPill(),
                           icon: const Icon(Icons.add, size: 16),
                           label: Text(l10n.addText),
                         ),
@@ -1603,10 +1593,11 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                         ElevatedButton.icon(
                           onPressed: _handleDeleteOverlay,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: kDarkBlue,
-                            foregroundColor: kWhite,
-                            side: BorderSide(
-                              color: kWhite.withValues(alpha: 0.2),
+                            backgroundColor: kGlassCard,
+                            foregroundColor: kError,
+                            side: const BorderSide(color: kRim),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(kRadiusMd),
                             ),
                           ),
                           icon: const Icon(Icons.delete_outline, size: 16),
@@ -1628,7 +1619,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                         setState(() {});
                         _scheduleTextInputHistoryPush();
                       },
-                      style: GoogleFonts.bricolageGrotesque(color: kWhite),
+                      style: AppText.style(color: kWhite),
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                       minLines: 3,
@@ -1678,7 +1669,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                     const SizedBox(height: 6),
                     Text(
                       l10n.dragMovePinchScale,
-                      style: GoogleFonts.bricolageGrotesque(
+                      style: AppText.style(
                         color: kWhite.withValues(alpha: 0.6),
                         fontSize: 12,
                       ),
@@ -1901,21 +1892,13 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                   if (_isOnboardingExportStep()) return;
                                   _handleSaveToGallery();
                                 },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: kAccentBlue,
-                            foregroundColor: kWhite,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(50),
-                            ),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                          ),
+                          style: AppTheme.primaryPill(),
                           child: _exportSuccessFlash && !_exporting
                               ? Center(
                                   child: Text(
                                     l10n.exportedSuccessfully,
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.bricolageGrotesque(
+                                    style: AppText.style(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                       color: kWhite,
@@ -1946,7 +1929,7 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                         _exporting
                                             ? l10n.exporting
                                             : l10n.saveToGallery,
-                                        style: GoogleFonts.bricolageGrotesque(
+                                        style: AppText.style(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
                                           color: kWhite,
@@ -1962,230 +1945,167 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                 ),
           body: SafeArea(
             bottom: false,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Top bar ──────────────────────────────────────
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                    child: SizedBox(
-                      height: 48,
-                      child: Row(
-                        children: [
-                          if (!_isAnyEditMode)
-                            IconButton(
-                              onPressed: () {
-                                if (_isEditMenuMode) {
-                                  _handleToggleEditMode();
-                                  return;
-                                }
-                                Navigator.of(context).pop();
-                              },
-                              icon: const Icon(
-                                Icons.arrow_back,
-                                color: kWhite,
-                                size: 24,
-                              ),
-                              tooltip: l10n.back,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Top bar ──────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+                  child: SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        if (!_isAnyEditMode) ...[
+                          IconButton(
+                            onPressed: () {
+                              if (_isEditMenuMode) {
+                                _handleToggleEditMode();
+                                return;
+                              }
+                              Navigator.of(context).pop();
+                            },
+                            style: AppTheme.circleIcon(
+                              size: AppTheme.headerChipHeight,
                             ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _getGazeDetailScreenTitle(),
-                            style: GoogleFonts.bricolageGrotesque(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
+                            icon: const Icon(
+                              Icons.arrow_back,
                               color: kWhite,
-                              letterSpacing: -1.2,
+                              size: 24,
                             ),
+                            tooltip: l10n.back,
                           ),
-                          const Spacer(),
-                          // Right-side actions by edit stage.
-                          _savingEdits
-                              ? const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 16),
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          _getGazeDetailScreenTitle(),
+                          style: AppText.style(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: kWhite,
+                            letterSpacing: -1.2,
+                          ),
+                        ),
+                        const Spacer(),
+                        // Right-side actions by edit stage.
+                        _savingEdits
+                            ? const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 16),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: kWhite,
+                                  ),
+                                ),
+                              )
+                            : _isEditMenuMode
+                            ? OnboardingTarget(
+                                step: OnboardingStep.detailText,
+                                isShown: (onboarding) =>
+                                    onboarding.bulkFocus ==
+                                    OnboardingBulkFocus.exit,
+                                forceTapToAdvance: true,
+                                tooltipPosition: TooltipPosition.bottom,
+                                targetBorderRadius: BorderRadius.circular(20),
+                                onTargetTap: _handleOnboardingExitEdit,
+                                child: TextButton(
+                                  onPressed: () {
+                                    if (_isOnboardingTextExit()) return;
+                                    _handleToggleEditMode();
+                                  },
+                                  style: AppTheme.headerChip(),
+                                  child: Text(
+                                    l10n.done,
+                                    style: AppText.style(
+                                      fontSize: 14,
+                                      height: 1,
+                                      fontWeight: FontWeight.w600,
                                       color: kWhite,
                                     ),
                                   ),
-                                )
-                              : _isEditMenuMode
-                              ? OnboardingTarget(
-                                  step: OnboardingStep.detailText,
-                                  isShown: (onboarding) =>
-                                      onboarding.bulkFocus ==
-                                      OnboardingBulkFocus.exit,
-                                  forceTapToAdvance: true,
-                                  tooltipPosition: TooltipPosition.bottom,
-                                  targetBorderRadius: BorderRadius.circular(20),
-                                  onTargetTap: _handleOnboardingExitEdit,
-                                  child: TextButton(
-                                    onPressed: () {
-                                      if (_isOnboardingTextExit()) return;
-                                      _handleToggleEditMode();
-                                    },
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: kWhite.withValues(
-                                        alpha: 0.08,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 8,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      l10n.done,
-                                      style: GoogleFonts.bricolageGrotesque(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: kWhite,
-                                      ),
-                                    ),
+                                ),
+                              )
+                            : _wrapHeaderActionForTour(
+                                TextButton(
+                                  onPressed: _handleHeaderActionTap,
+                                  style: AppTheme.headerChip(
+                                    saveable:
+                                        _isAnyEditMode &&
+                                        _canSaveCurrentEditStage,
+                                    pending:
+                                        _isAnyEditMode &&
+                                        !_canSaveCurrentEditStage,
                                   ),
-                                )
-                              : _wrapHeaderActionForTour(
-                                  TextButton(
-                                    onPressed: _handleHeaderActionTap,
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: _isAnyEditMode
-                                          ? (_canSaveCurrentEditStage
-                                                ? kAccentBlue
-                                                : kWhite.withValues(
-                                                    alpha: 0.08,
-                                                  ))
-                                          : kWhite.withValues(alpha: 0.08),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 8,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _isAnyEditMode ? l10n.save : l10n.edit,
-                                      style: GoogleFonts.bricolageGrotesque(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: kWhite,
-                                      ),
+                                  child: Text(
+                                    _isAnyEditMode ? l10n.save : l10n.edit,
+                                    style: AppText.style(
+                                      fontSize: 14,
+                                      height: 1,
+                                      fontWeight: FontWeight.w600,
+                                      color: kWhite,
                                     ),
                                   ),
                                 ),
-                          if (_isRearrangeMode ||
-                              _isTextMode ||
-                              _isRepositionMode) ...[
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: _isRepositionMode
-                                  ? _handleCancelRepositionMode
-                                  : _isRearrangeMode
-                                  ? _handleCancelRearrangeMode
-                                  : _handleCancelTextMode,
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: Text(
-                                l10n.cancel,
-                                style: GoogleFonts.bricolageGrotesque(
-                                  fontSize: 14,
-                                  color: kWhite.withValues(alpha: 0.5),
-                                ),
+                        if (_isRearrangeMode ||
+                            _isTextMode ||
+                            _isRepositionMode) ...[
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: _isRepositionMode
+                                ? _handleCancelRepositionMode
+                                : _isRearrangeMode
+                                ? _handleCancelRearrangeMode
+                                : _handleCancelTextMode,
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              l10n.cancel,
+                              style: AppText.style(
+                                fontSize: 14,
+                                color: kWhite.withValues(alpha: 0.5),
                               ),
                             ),
-                            const SizedBox(width: 4),
-                          ] else if (!_isEditMenuMode)
-                            const SizedBox(width: 8),
-                        ],
-                      ),
+                          ),
+                          const SizedBox(width: 4),
+                        ] else if (!_isEditMenuMode)
+                          const SizedBox(width: 8),
+                      ],
                     ),
                   ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
 
-                  const SizedBox(height: 4),
-
-                  // ── Gaze grid or vertical stack ───────────────────
-                  if (_current.layout == GazeLayout.vertical)
-                    VerticalGazeColumn(
-                      gazeId: _current.id,
-                      gazeExportName: _current.name,
-                      verticalCount: _current.verticalCount,
-                      isEditMode: _isRearrangeMode,
-                      isRepositionMode: _isRepositionMode,
-                      isCellTapEnabled: !_isAnyEditMode,
-                      onPendingRepositionChanged:
-                          _capturePendingRepositionChanges,
-                      onSaveReposition: _captureRepositionChanges,
-                      onCommitRepositionBound: (fn) => _commitReposition = fn,
-                      onSaveEdits: _captureSlotEditChanges,
-                      onPendingReorderChanged: _capturePendingReorderChanges,
-                      onCommitEditsBound: (fn) => _commitEdits = fn,
-                      onUndoRearrangeBound: (fn) => _undoRearrange = fn,
-                      onRedoRearrangeBound: (fn) => _redoRearrange = fn,
-                      onRearrangeUndoRedoChanged: (canUndo, canRedo) {
-                        _setStateSafely(() {
-                          _canUndoRearrange = canUndo;
-                          _canRedoRearrange = canRedo;
-                        });
-                      },
-                      overlayBuilder: _buildOverlayLayer,
-                    )
-                  else
-                    OnboardingTarget(
-                      step: OnboardingStep.detailRearrange,
-                      isShown: (onboarding) =>
-                          onboarding.bulkFocus == OnboardingBulkFocus.primary,
-                      targetBorderRadius: BorderRadius.circular(8),
-                      child: OnboardingTarget(
-                        step: OnboardingStep.detailReposition,
-                        isShown: (onboarding) =>
-                            onboarding.bulkFocus == OnboardingBulkFocus.primary,
-                        targetBorderRadius: BorderRadius.circular(8),
-                        child: OnboardingTarget(
-                          step: OnboardingStep.detailSlotsGrid,
-                          targetBorderRadius: BorderRadius.circular(8),
-                          child: GazeDirectionGrid(
-                            key: _gridKey,
+                        // ── Gaze grid or vertical stack ───────────────────
+                        if (_current.layout == GazeLayout.vertical)
+                          VerticalGazeColumn(
                             gazeId: _current.id,
                             gazeExportName: _current.name,
-                            isDoublePrimary: _dualPrimary,
-                            isCompact: _compactMode,
+                            verticalCount: _current.verticalCount,
                             isEditMode: _isRearrangeMode,
                             isRepositionMode: _isRepositionMode,
                             isCellTapEnabled: !_isAnyEditMode,
-                            onDoublePrimaryEnabled: () =>
-                                _handleFlagChanged(doublePrimary: true),
+                            onPendingRepositionChanged:
+                                _capturePendingRepositionChanges,
+                            onSaveReposition: _captureRepositionChanges,
+                            onCommitRepositionBound: (fn) =>
+                                _commitReposition = fn,
                             onSaveEdits: _captureSlotEditChanges,
                             onPendingReorderChanged:
                                 _capturePendingReorderChanges,
-                            onSaveReposition: _captureRepositionChanges,
-                            onPendingRepositionChanged:
-                                _capturePendingRepositionChanges,
                             onCommitEditsBound: (fn) => _commitEdits = fn,
-                            onCommitRepositionBound: (fn) =>
-                                _commitReposition = fn,
-                            onUndoRepositionBound: (fn) => _undoReposition = fn,
-                            onRedoRepositionBound: (fn) => _redoReposition = fn,
                             onUndoRearrangeBound: (fn) => _undoRearrange = fn,
                             onRedoRearrangeBound: (fn) => _redoRearrange = fn,
                             onRearrangeUndoRedoChanged: (canUndo, canRedo) {
@@ -2194,247 +2114,326 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                 _canRedoRearrange = canRedo;
                               });
                             },
-                            onRepositionUndoRedoChanged: (canUndo, canRedo) {
-                              _setStateSafely(() {
-                                _canUndoReposition = canUndo;
-                                _canRedoReposition = canRedo;
-                              });
-                              if (canUndo) _promoteRepositionCoachToSave();
-                            },
                             overlayBuilder: _buildOverlayLayer,
+                          )
+                        else
+                          OnboardingTarget(
+                            step: OnboardingStep.detailRearrange,
+                            isShown: (onboarding) =>
+                                onboarding.bulkFocus ==
+                                OnboardingBulkFocus.primary,
+                            targetBorderRadius: BorderRadius.circular(8),
+                            child: OnboardingTarget(
+                              step: OnboardingStep.detailReposition,
+                              isShown: (onboarding) =>
+                                  onboarding.bulkFocus ==
+                                  OnboardingBulkFocus.primary,
+                              targetBorderRadius: BorderRadius.circular(8),
+                              child: OnboardingTarget(
+                                step: OnboardingStep.detailSlotsGrid,
+                                targetBorderRadius: BorderRadius.circular(8),
+                                child: GazeDirectionGrid(
+                                  key: _gridKey,
+                                  gazeId: _current.id,
+                                  gazeExportName: _current.name,
+                                  isDoublePrimary: _dualPrimary,
+                                  isCompact: _compactMode,
+                                  isEditMode: _isRearrangeMode,
+                                  isRepositionMode: _isRepositionMode,
+                                  isCellTapEnabled: !_isAnyEditMode,
+                                  onDoublePrimaryEnabled: () =>
+                                      _handleFlagChanged(doublePrimary: true),
+                                  onSaveEdits: _captureSlotEditChanges,
+                                  onPendingReorderChanged:
+                                      _capturePendingReorderChanges,
+                                  onSaveReposition: _captureRepositionChanges,
+                                  onPendingRepositionChanged:
+                                      _capturePendingRepositionChanges,
+                                  onCommitEditsBound: (fn) => _commitEdits = fn,
+                                  onCommitRepositionBound: (fn) =>
+                                      _commitReposition = fn,
+                                  onUndoRepositionBound: (fn) =>
+                                      _undoReposition = fn,
+                                  onRedoRepositionBound: (fn) =>
+                                      _redoReposition = fn,
+                                  onUndoRearrangeBound: (fn) =>
+                                      _undoRearrange = fn,
+                                  onRedoRearrangeBound: (fn) =>
+                                      _redoRearrange = fn,
+                                  onRearrangeUndoRedoChanged:
+                                      (canUndo, canRedo) {
+                                        _setStateSafely(() {
+                                          _canUndoRearrange = canUndo;
+                                          _canRedoRearrange = canRedo;
+                                        });
+                                      },
+                                  onRepositionUndoRedoChanged:
+                                      (canUndo, canRedo) {
+                                        _setStateSafely(() {
+                                          _canUndoReposition = canUndo;
+                                          _canRedoReposition = canRedo;
+                                        });
+                                        if (canUndo)
+                                          _promoteRepositionCoachToSave();
+                                      },
+                                  overlayBuilder: _buildOverlayLayer,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                        // ── Sections below greyed out in edit mode ────────
+                        AnimatedOpacity(
+                          opacity: _isAnyEditMode ? 0.25 : 1.0,
+                          duration: const Duration(milliseconds: 200),
+                          child: IgnorePointer(
+                            ignoring: _isAnyEditMode,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 12),
+
+                                // ── Layout settings ───────────────────────────
+                                if (_current.layout == GazeLayout.vertical)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      decoration: AppTheme.card(),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              l10n.verticalCountLabel,
+                                              style: AppText.style(
+                                                color: kWhite,
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: l10n.verticalRemoveTitle,
+                                            onPressed:
+                                                _current.verticalCount <=
+                                                    kVerticalSlotMin
+                                                ? null
+                                                : () => _handleVerticalCount(
+                                                    _current.verticalCount - 1,
+                                                  ),
+                                            icon: const Icon(
+                                              Icons.remove,
+                                              color: kWhite,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${_current.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax)}',
+                                            style: AppText.style(
+                                              color: kWhite,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: l10n.verticalCountLabel,
+                                            onPressed:
+                                                _current.verticalCount >=
+                                                    kVerticalSlotMax
+                                                ? null
+                                                : () => _handleVerticalCount(
+                                                    _current.verticalCount + 1,
+                                                  ),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              color: kWhite,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  OnboardingTarget(
+                                    step: OnboardingStep.detailCompactDual,
+                                    enableAutoScroll: true,
+                                    scrollAlignment: 0.72,
+                                    targetBorderRadius: BorderRadius.circular(
+                                      16,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          16,
+                                          16,
+                                          12,
+                                        ),
+                                        decoration: AppTheme.card(),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: _ToggleRow(
+                                                label: l10n.compactMode,
+                                                value: _compactMode,
+                                                onChanged: (v) =>
+                                                    _handleFlagChanged(
+                                                      compact: v,
+                                                    ),
+                                              ),
+                                            ),
+                                            Container(
+                                              width: 1,
+                                              height: 40,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                  ),
+                                              color: kWhite.withValues(
+                                                alpha: 0.08,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: _ToggleRow(
+                                                label: l10n.dualPrimary,
+                                                value: _dualPrimary,
+                                                onChanged: (v) =>
+                                                    _handleFlagChanged(
+                                                      doublePrimary: v,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                const SizedBox(height: 12),
+
+                                // ── Gaze Detail card ─────────────────────
+                                OnboardingTarget(
+                                  step: OnboardingStep.detailInfoEdit,
+                                  enableAutoScroll: true,
+                                  scrollAlignment: 0.72,
+                                  targetBorderRadius: BorderRadius.circular(16),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 12,
+                                      ),
+                                      decoration: AppTheme.card(),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.center,
+                                            children: [
+                                              Expanded(
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: Text(
+                                                    l10n.gazeDetail,
+                                                    style: AppText.style(
+                                                      fontSize: 13.5,
+                                                      height: 1,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: kWhite.withValues(
+                                                        alpha: 0.5,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              TextButton(
+                                                onPressed:
+                                                    _handleOpenUpdateSheet,
+                                                style: TextButton.styleFrom(
+                                                  backgroundColor: kGlassCard,
+                                                  foregroundColor: kWhite,
+                                                  side: const BorderSide(
+                                                    color: kRim,
+                                                  ),
+                                                  shape: const StadiumBorder(),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                      ),
+                                                  minimumSize: const Size(
+                                                    0,
+                                                    28,
+                                                  ),
+                                                  tapTargetSize:
+                                                      MaterialTapTargetSize
+                                                          .shrinkWrap,
+                                                ),
+                                                child: Text(
+                                                  l10n.update,
+                                                  style: AppText.style(
+                                                    fontSize: 13,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: kWhite,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _current.name,
+                                            style: AppText.style(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.w700,
+                                              color: kWhite,
+                                            ),
+                                          ),
+                                          if (_current.notes != null) ...[
+                                            const SizedBox(height: 4),
+                                            Opacity(
+                                              opacity: 0.75,
+                                              child: Text(
+                                                _current.notes!,
+                                                style: AppText.style(
+                                                  fontSize: 14,
+                                                  color: kWhite,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 4),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-
-                  // ── Sections below greyed out in edit mode ────────
-                  AnimatedOpacity(
-                    opacity: _isAnyEditMode ? 0.25 : 1.0,
-                    duration: const Duration(milliseconds: 200),
-                    child: IgnorePointer(
-                      ignoring: _isAnyEditMode,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-
-                          // ── Layout settings ───────────────────────────
-                          if (_current.layout == GazeLayout.vertical)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: kDarkBlue,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        l10n.verticalCountLabel,
-                                        style: GoogleFonts.bricolageGrotesque(
-                                          color: kWhite,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: l10n.verticalRemoveTitle,
-                                      onPressed:
-                                          _current.verticalCount <=
-                                              kVerticalSlotMin
-                                          ? null
-                                          : () => _handleVerticalCount(
-                                              _current.verticalCount - 1,
-                                            ),
-                                      icon: const Icon(
-                                        Icons.remove,
-                                        color: kWhite,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${_current.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax)}',
-                                      style: GoogleFonts.bricolageGrotesque(
-                                        color: kWhite,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: l10n.verticalCountLabel,
-                                      onPressed:
-                                          _current.verticalCount >=
-                                              kVerticalSlotMax
-                                          ? null
-                                          : () => _handleVerticalCount(
-                                              _current.verticalCount + 1,
-                                            ),
-                                      icon: const Icon(
-                                        Icons.add,
-                                        color: kWhite,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else
-                            OnboardingTarget(
-                              step: OnboardingStep.detailCompactDual,
-                              enableAutoScroll: true,
-                              scrollAlignment: 0.72,
-                              targetBorderRadius: BorderRadius.circular(16),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ).add(const EdgeInsets.only(top: 16)),
-                                  decoration: BoxDecoration(
-                                    color: kDarkBlue,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: _ToggleRow(
-                                          label: l10n.compactMode,
-                                          value: _compactMode,
-                                          onChanged: (v) =>
-                                              _handleFlagChanged(compact: v),
-                                        ),
-                                      ),
-                                      Container(
-                                        width: 1,
-                                        height: 40,
-                                        margin: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        color: kWhite.withValues(alpha: 0.08),
-                                      ),
-                                      Expanded(
-                                        child: _ToggleRow(
-                                          label: l10n.dualPrimary,
-                                          value: _dualPrimary,
-                                          onChanged: (v) => _handleFlagChanged(
-                                            doublePrimary: v,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                          const SizedBox(height: 12),
-
-                          // ── Gaze Detail card ─────────────────────
-                          OnboardingTarget(
-                            step: OnboardingStep.detailInfoEdit,
-                            enableAutoScroll: true,
-                            scrollAlignment: 0.72,
-                            targetBorderRadius: BorderRadius.circular(16),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: kDarkBlue,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Opacity(
-                                          opacity: 0.5,
-                                          child: Text(
-                                            l10n.gazeDetail,
-                                            style:
-                                                GoogleFonts.bricolageGrotesque(
-                                                  fontSize: 12,
-                                                  color: kWhite,
-                                                ),
-                                          ),
-                                        ),
-                                        const Spacer(),
-                                        TextButton(
-                                          onPressed: _handleOpenUpdateSheet,
-                                          style: TextButton.styleFrom(
-                                            backgroundColor: kBlack,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 4,
-                                            ),
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize
-                                                .shrinkWrap,
-                                          ),
-                                          child: Text(
-                                            l10n.update,
-                                            style:
-                                                GoogleFonts.bricolageGrotesque(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: kWhite,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _current.name,
-                                      style: GoogleFonts.bricolageGrotesque(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w700,
-                                        color: kWhite,
-                                      ),
-                                    ),
-                                    if (_current.notes != null) ...[
-                                      const SizedBox(height: 4),
-                                      Opacity(
-                                        opacity: 0.75,
-                                        child: Text(
-                                          _current.notes!,
-                                          style: GoogleFonts.bricolageGrotesque(
-                                            fontSize: 14,
-                                            color: kWhite,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 4),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2445,8 +2444,8 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
 
 /// A label with a No/Yes switch displayed in a compact row.
 ///
-/// Shows the [label] above a row containing the current value
-/// text ("No" / "Yes") and a [Switch] aligned to the right.
+/// The switch sits beside Yes / No. Off uses the same navy
+/// as an unselected layout choice, and on uses cobalt.
 class _ToggleRow extends StatelessWidget {
   const _ToggleRow({
     required this.label,
@@ -2466,7 +2465,7 @@ class _ToggleRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.bricolageGrotesque(
+          style: AppText.style(
             fontSize: 12,
             fontWeight: FontWeight.w500,
             color: kWhite.withValues(alpha: 0.4),
@@ -2474,22 +2473,26 @@ class _ToggleRow extends StatelessWidget {
         ),
         Row(
           children: [
+            Switch(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: kWhite,
+              activeTrackColor: kAccentBlue,
+              inactiveThumbColor: kOnSurfaceVariant,
+              inactiveTrackColor: kGlassCard,
+              trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) return kButtonRim;
+                return kRim;
+              }),
+            ),
+            const SizedBox(width: 8),
             Text(
               value ? l10n.yes : l10n.no,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: kWhite,
               ),
-            ),
-            const Spacer(),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: kAccentBlue,
-              activeTrackColor: kAccentBlue.withValues(alpha: 0.3),
-              inactiveThumbColor: kWhite.withValues(alpha: 0.4),
-              inactiveTrackColor: kWhite.withValues(alpha: 0.1),
             ),
           ],
         ),

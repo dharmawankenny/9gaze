@@ -67,7 +67,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String lastEdited(Object date) {
-    return 'Terakhir diubah: $date';
+    return 'Terakhir diubah · $date';
   }
 
   @override
@@ -101,13 +101,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get exportedSuccessfully => 'Berhasil diekspor';
 
   @override
-  String get saveToGallery => 'Ekspor ke Galeri';
+  String get saveToGallery => 'Simpan ke Galeri';
 
   @override
-  String get compactMode => 'Mode pendek?';
+  String get compactMode => 'Mode Pendek';
 
   @override
-  String get dualPrimary => 'Dua tatapan tengah?';
+  String get dualPrimary => 'Dua Tatapan Tengah';
 
   @override
   String get update => 'Perbarui';
