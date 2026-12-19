@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:image_picker_android/image_picker_android.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -18,6 +20,7 @@ void main() {
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   GoogleFonts.config.allowRuntimeFetching = false;
+  _useAndroidPhotoPicker();
   // Touch the shared database so the drift executor is
   // constructed eagerly; the actual SQLite file is still
   // opened lazily on the first query.
@@ -31,6 +34,16 @@ void main() {
 /// Called once from [NineGazeApp] after [runApp] completes its
 /// first build so the splash never flashes a blank frame.
 void removeSplash() => FlutterNativeSplash.remove();
+
+/// Selects gallery photos through the Android photo picker.
+///
+/// The picker hands back only the files the user chose, so the app
+/// does not request access to the whole photo library.
+void _useAndroidPhotoPicker() {
+  final implementation = ImagePickerPlatform.instance;
+  if (implementation is! ImagePickerAndroid) return;
+  implementation.useAndroidPhotoPicker = true;
+}
 
 /// Root application widget that wires up the dark theme
 /// and launches the home screen.

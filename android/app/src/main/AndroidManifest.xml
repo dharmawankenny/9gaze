@@ -1,8 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- READ_MEDIA_IMAGES: required on Android 13+ (API 33+) for
-         image_picker to access photos without requesting the broader
-         READ_EXTERNAL_STORAGE permission. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Photos are chosen with the Android photo picker, which
+         returns only the selected files. Drop broad media access
+         here, and strip it again if a plugin merges it back in. -->
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_IMAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_MEDIA_VIDEO"
+        tools:node="remove" />
     <!-- READ_EXTERNAL_STORAGE: retained for Android 12 and below
          compatibility with image_picker. The permission is not
          requested at runtime on API 33+ devices. -->
