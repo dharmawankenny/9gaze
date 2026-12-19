@@ -12,11 +12,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
+import 'package:kensa_9gaze/models/gaze_layout.dart';
+import 'package:kensa_9gaze/models/slot_key.dart';
 import 'package:kensa_9gaze/repositories/gaze_text_overlays_repository.dart';
 import 'package:kensa_9gaze/repositories/gaze_slots_repository.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/update_gaze_sheet.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/widgets/gaze_direction_grid.dart';
+import 'package:kensa_9gaze/screens/gaze_detail/widgets/vertical_gaze_column.dart';
 import 'package:kensa_9gaze/services/gaze_exporter.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_step.dart';
@@ -218,6 +221,59 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
     );
 
     if (mounted) setState(() => _flagsLoading = false);
+  }
+
+  /// Grows or shrinks the vertical stack. Removing a filled tail
+  /// cell asks first, then deletes that photo.
+  Future<void> _handleVerticalCount(int next) async {
+    final clamped = next.clamp(kVerticalSlotMin, kVerticalSlotMax);
+    final current = _current.verticalCount.clamp(
+      kVerticalSlotMin,
+      kVerticalSlotMax,
+    );
+    if (clamped == current || _flagsLoading) return;
+
+    if (clamped < current) {
+      final slots = await _slotsRepo.getAllForGaze(_current.id);
+      final doomed = slots.where((slot) {
+        final key = SlotKey.values.where((item) => item.name == slot.slotKey);
+        if (key.isEmpty) return false;
+        final index = verticalSlotIndex(key.first);
+        return index != null && index >= clamped;
+      }).toList();
+      if (doomed.isNotEmpty && mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF0A0A0A),
+            title: Text(l10n.verticalRemoveTitle),
+            content: Text(l10n.verticalRemoveMessage),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+      }
+      for (final slot in doomed) {
+        await ImageStorage.deleteSlotFile(slot.imagePath);
+        await ImageStorage.deleteThumbnails(slot.imagePath);
+        await _slotsRepo.deleteById(slot.id);
+      }
+    }
+
+    await _repo.updateVerticalCount(_current.id, clamped);
+    final updated = await _repo.getById(_current.id);
+    if (!mounted) return;
+    setState(() => _current = updated);
   }
 
   /// Renders the 3×3 collage and exports it to the device gallery.
@@ -2068,62 +2124,77 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
 
                   const SizedBox(height: 4),
 
-                  // ── 3×3 gaze direction grid ───────────────────────
-                  OnboardingTarget(
-                    step: OnboardingStep.detailRearrange,
-                    isShown: (onboarding) =>
-                        onboarding.bulkFocus == OnboardingBulkFocus.primary,
-                    targetBorderRadius: BorderRadius.circular(8),
-                    child: OnboardingTarget(
-                      step: OnboardingStep.detailReposition,
+                  // ── Gaze grid or vertical stack ───────────────────
+                  if (_current.layout == GazeLayout.vertical)
+                    VerticalGazeColumn(
+                      gazeId: _current.id,
+                      gazeExportName: _current.name,
+                      verticalCount: _current.verticalCount,
+                      isEditMode: _isRearrangeMode,
+                      isRepositionMode: _isRepositionMode,
+                      isCellTapEnabled: !_isAnyEditMode,
+                      onPendingRepositionChanged:
+                          _capturePendingRepositionChanges,
+                      onSaveReposition: _captureRepositionChanges,
+                      onCommitRepositionBound: (fn) => _commitReposition = fn,
+                      overlayBuilder: _buildOverlayLayer,
+                    )
+                  else
+                    OnboardingTarget(
+                      step: OnboardingStep.detailRearrange,
                       isShown: (onboarding) =>
                           onboarding.bulkFocus == OnboardingBulkFocus.primary,
                       targetBorderRadius: BorderRadius.circular(8),
                       child: OnboardingTarget(
-                        step: OnboardingStep.detailSlotsGrid,
+                        step: OnboardingStep.detailReposition,
+                        isShown: (onboarding) =>
+                            onboarding.bulkFocus == OnboardingBulkFocus.primary,
                         targetBorderRadius: BorderRadius.circular(8),
-                        child: GazeDirectionGrid(
-                          key: _gridKey,
-                          gazeId: _current.id,
-                          gazeExportName: _current.name,
-                          isDoublePrimary: _dualPrimary,
-                          isCompact: _compactMode,
-                          isEditMode: _isRearrangeMode,
-                          isRepositionMode: _isRepositionMode,
-                          isCellTapEnabled: !_isAnyEditMode,
-                          onDoublePrimaryEnabled: () =>
-                              _handleFlagChanged(doublePrimary: true),
-                          onSaveEdits: _captureSlotEditChanges,
-                          onPendingReorderChanged:
-                              _capturePendingReorderChanges,
-                          onSaveReposition: _captureRepositionChanges,
-                          onPendingRepositionChanged:
-                              _capturePendingRepositionChanges,
-                          onCommitEditsBound: (fn) => _commitEdits = fn,
-                          onCommitRepositionBound: (fn) =>
-                              _commitReposition = fn,
-                          onUndoRepositionBound: (fn) => _undoReposition = fn,
-                          onRedoRepositionBound: (fn) => _redoReposition = fn,
-                          onUndoRearrangeBound: (fn) => _undoRearrange = fn,
-                          onRedoRearrangeBound: (fn) => _redoRearrange = fn,
-                          onRearrangeUndoRedoChanged: (canUndo, canRedo) {
-                            _setStateSafely(() {
-                              _canUndoRearrange = canUndo;
-                              _canRedoRearrange = canRedo;
-                            });
-                          },
-                          onRepositionUndoRedoChanged: (canUndo, canRedo) {
-                            _setStateSafely(() {
-                              _canUndoReposition = canUndo;
-                              _canRedoReposition = canRedo;
-                            });
-                            if (canUndo) _promoteRepositionCoachToSave();
-                          },
-                          overlayBuilder: _buildOverlayLayer,
+                        child: OnboardingTarget(
+                          step: OnboardingStep.detailSlotsGrid,
+                          targetBorderRadius: BorderRadius.circular(8),
+                          child: GazeDirectionGrid(
+                            key: _gridKey,
+                            gazeId: _current.id,
+                            gazeExportName: _current.name,
+                            isDoublePrimary: _dualPrimary,
+                            isCompact: _compactMode,
+                            isEditMode: _isRearrangeMode,
+                            isRepositionMode: _isRepositionMode,
+                            isCellTapEnabled: !_isAnyEditMode,
+                            onDoublePrimaryEnabled: () =>
+                                _handleFlagChanged(doublePrimary: true),
+                            onSaveEdits: _captureSlotEditChanges,
+                            onPendingReorderChanged:
+                                _capturePendingReorderChanges,
+                            onSaveReposition: _captureRepositionChanges,
+                            onPendingRepositionChanged:
+                                _capturePendingRepositionChanges,
+                            onCommitEditsBound: (fn) => _commitEdits = fn,
+                            onCommitRepositionBound: (fn) =>
+                                _commitReposition = fn,
+                            onUndoRepositionBound: (fn) => _undoReposition = fn,
+                            onRedoRepositionBound: (fn) => _redoReposition = fn,
+                            onUndoRearrangeBound: (fn) => _undoRearrange = fn,
+                            onRedoRearrangeBound: (fn) => _redoRearrange = fn,
+                            onRearrangeUndoRedoChanged: (canUndo, canRedo) {
+                              _setStateSafely(() {
+                                _canUndoRearrange = canUndo;
+                                _canRedoRearrange = canRedo;
+                              });
+                            },
+                            onRepositionUndoRedoChanged: (canUndo, canRedo) {
+                              _setStateSafely(() {
+                                _canUndoReposition = canUndo;
+                                _canRedoReposition = canRedo;
+                              });
+                              if (canUndo) _promoteRepositionCoachToSave();
+                            },
+                            overlayBuilder: _buildOverlayLayer,
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
                   // ── Sections below greyed out in edit mode ────────
                   AnimatedOpacity(
@@ -2136,20 +2207,17 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                         children: [
                           const SizedBox(height: 12),
 
-                          // ── Settings island ───────────────────────
-                          OnboardingTarget(
-                            step: OnboardingStep.detailCompactDual,
-                            enableAutoScroll: true,
-                            scrollAlignment: 0.72,
-                            targetBorderRadius: BorderRadius.circular(16),
-                            child: Padding(
+                          // ── Layout settings ───────────────────────────
+                          if (_current.layout == GazeLayout.vertical)
+                            Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
-                                ).add(const EdgeInsets.only(top: 16)),
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
                                   color: kDarkBlue,
                                   borderRadius: BorderRadius.circular(16),
@@ -2157,35 +2225,105 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                 child: Row(
                                   children: [
                                     Expanded(
-                                      child: _ToggleRow(
-                                        label: l10n.compactMode,
-                                        value: _compactMode,
-                                        onChanged: (v) =>
-                                            _handleFlagChanged(compact: v),
-                                      ),
-                                    ),
-                                    Container(
-                                      width: 1,
-                                      height: 40,
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                      ),
-                                      color: kWhite.withValues(alpha: 0.08),
-                                    ),
-                                    Expanded(
-                                      child: _ToggleRow(
-                                        label: l10n.dualPrimary,
-                                        value: _dualPrimary,
-                                        onChanged: (v) => _handleFlagChanged(
-                                          doublePrimary: v,
+                                      child: Text(
+                                        l10n.verticalCountLabel,
+                                        style: GoogleFonts.bricolageGrotesque(
+                                          color: kWhite,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
                                         ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.verticalRemoveTitle,
+                                      onPressed:
+                                          _current.verticalCount <=
+                                              kVerticalSlotMin
+                                          ? null
+                                          : () => _handleVerticalCount(
+                                              _current.verticalCount - 1,
+                                            ),
+                                      icon: const Icon(
+                                        Icons.remove,
+                                        color: kWhite,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${_current.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax)}',
+                                      style: GoogleFonts.bricolageGrotesque(
+                                        color: kWhite,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.verticalCountLabel,
+                                      onPressed:
+                                          _current.verticalCount >=
+                                              kVerticalSlotMax
+                                          ? null
+                                          : () => _handleVerticalCount(
+                                              _current.verticalCount + 1,
+                                            ),
+                                      icon: const Icon(
+                                        Icons.add,
+                                        color: kWhite,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
+                            )
+                          else
+                            OnboardingTarget(
+                              step: OnboardingStep.detailCompactDual,
+                              enableAutoScroll: true,
+                              scrollAlignment: 0.72,
+                              targetBorderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ).add(const EdgeInsets.only(top: 16)),
+                                  decoration: BoxDecoration(
+                                    color: kDarkBlue,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _ToggleRow(
+                                          label: l10n.compactMode,
+                                          value: _compactMode,
+                                          onChanged: (v) =>
+                                              _handleFlagChanged(compact: v),
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 1,
+                                        height: 40,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        color: kWhite.withValues(alpha: 0.08),
+                                      ),
+                                      Expanded(
+                                        child: _ToggleRow(
+                                          label: l10n.dualPrimary,
+                                          value: _dualPrimary,
+                                          onChanged: (v) => _handleFlagChanged(
+                                            doublePrimary: v,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
 
                           const SizedBox(height: 12),
 

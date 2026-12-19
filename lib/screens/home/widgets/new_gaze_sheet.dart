@@ -9,6 +9,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
+import 'package:kensa_9gaze/models/gaze_layout.dart';
+import 'package:kensa_9gaze/models/slot_key.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/gaze_detail_screen.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_controller.dart';
@@ -40,6 +42,12 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
 
   /// True after a successful insert, triggers the confirmation UI.
   bool _submitted = false;
+
+  /// Layout chosen for the new gaze. Hidden during the tour.
+  String _layout = GazeLayout.grid3x3;
+
+  /// Stack length when [_layout] is vertical.
+  int _verticalCount = kVerticalSlotMin;
 
   OnboardingController? _onboarding;
 
@@ -117,7 +125,13 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
     setState(() => _loading = true);
 
     final notes = _notesController.text.trim();
-    final newId = await _repo.create(name, notes: notes.isEmpty ? null : notes);
+    final touring = OnboardingScope.maybeOf(context)?.isActive == true;
+    final newId = await _repo.create(
+      name,
+      notes: notes.isEmpty ? null : notes,
+      layout: touring ? GazeLayout.grid3x3 : _layout,
+      verticalCount: _verticalCount,
+    );
     final newGaze = await _repo.getById(newId);
 
     if (!mounted) return;
@@ -247,6 +261,80 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
 
           const SizedBox(height: 12),
 
+          if (OnboardingScope.maybeOf(context)?.isActive != true) ...[
+            Text(
+              l10n.layoutLabel,
+              style: GoogleFonts.bricolageGrotesque(
+                color: kWhite.withValues(alpha: 0.7),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _LayoutChoice(
+                    label: l10n.layoutGrid,
+                    selected: _layout == GazeLayout.grid3x3,
+                    onPressed: _submitted
+                        ? null
+                        : () => setState(() => _layout = GazeLayout.grid3x3),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _LayoutChoice(
+                    label: l10n.layoutVertical,
+                    selected: _layout == GazeLayout.vertical,
+                    onPressed: _submitted
+                        ? null
+                        : () => setState(() => _layout = GazeLayout.vertical),
+                  ),
+                ),
+              ],
+            ),
+            if (_layout == GazeLayout.vertical) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.verticalCountLabel,
+                      style: GoogleFonts.bricolageGrotesque(
+                        color: kWhite,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.verticalRemoveTitle,
+                    onPressed: _submitted || _verticalCount <= kVerticalSlotMin
+                        ? null
+                        : () => setState(() => _verticalCount--),
+                    icon: const Icon(Icons.remove, color: kWhite),
+                  ),
+                  Text(
+                    '$_verticalCount',
+                    style: GoogleFonts.bricolageGrotesque(
+                      color: kWhite,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.verticalCountLabel,
+                    onPressed: _submitted || _verticalCount >= kVerticalSlotMax
+                        ? null
+                        : () => setState(() => _verticalCount++),
+                    icon: const Icon(Icons.add, color: kWhite),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+          ],
+
           // ── Submit button ────────────────────────────────────
           OnboardingTarget(
             step: OnboardingStep.createSubmit,
@@ -353,6 +441,49 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
         ),
         const Icon(Icons.arrow_forward, color: kWhite, size: 24),
       ],
+    );
+  }
+}
+
+/// One of the two layout choices on the create sheet.
+class _LayoutChoice extends StatelessWidget {
+  const _LayoutChoice({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: kWhite,
+          backgroundColor: selected ? kAccentBlue : kDarkBlue,
+          side: BorderSide(
+            color: selected ? kAccentBlue : kWhite.withValues(alpha: 0.15),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.bricolageGrotesque(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

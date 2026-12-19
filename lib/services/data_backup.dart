@@ -157,6 +157,8 @@ class DataBackup {
                   notes: Value(gaze.notes),
                   isCompact: Value(gaze.isCompact),
                   isDoublePrimary: Value(gaze.isDoublePrimary),
+                  layout: Value(gaze.layout),
+                  verticalCount: Value(gaze.verticalCount),
                   createdAt: Value(gaze.createdAt),
                   updatedAt: Value(gaze.updatedAt),
                 ),

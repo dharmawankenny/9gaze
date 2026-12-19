@@ -19,6 +19,7 @@
 // except via [renderThumbJpeg], which uses dart:ui internally.
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
 import 'package:path/path.dart' as p;
@@ -36,6 +37,23 @@ class ImageStorage {
   const ImageStorage._();
 
   static const _uuid = Uuid();
+
+  /// Cached documents directory. Set by [warmDocsRoot] at startup
+  /// so list builds can resolve thumbnail paths without awaiting.
+  static String? _docsRootCache;
+
+  /// Remembers the documents directory for synchronous path joins.
+  static Future<void> warmDocsRoot() async {
+    _docsRootCache ??= (await getApplicationDocumentsDirectory()).path;
+  }
+
+  /// Absolute thumbnail path, or null when [warmDocsRoot] has not
+  /// finished yet.
+  static String? thumbAbsPathSync(String relPath, ThumbSize size) {
+    final root = _docsRootCache;
+    if (root == null) return null;
+    return p.join(root, resolveThumbRelPath(relPath, size));
+  }
 
   // ── Path helpers ────────────────────────────────────────────
 
@@ -111,27 +129,27 @@ class ImageStorage {
   }
 
   /// Generates (or regenerates) the three thumbnail JPEG files for
-  /// the slot image at [relPath] using [params] to apply the same
-  /// normalised transform as the on-screen renderer.
+  /// the slot image at [relPath] using [params].
   ///
-  /// Existing thumbnails at the derived paths are overwritten so
-  /// this is safe to call after every transform update (Save in the
-  /// slot editor).
+  /// The source JPEG is decoded once in a worker isolate. Existing
+  /// thumbnails are overwritten, so this is safe after every Save.
   static Future<void> generateThumbnails({
     required String relPath,
     required SlotTransformParams params,
   }) async {
     final absPath = await resolveAbsPath(relPath);
-    if (!File(absPath).existsSync()) return;
+    final source = File(absPath);
+    if (!source.existsSync()) return;
+
+    final bytes = await source.readAsBytes();
+    final thumbs = await renderThumbSet(
+      sourceBytes: Uint8List.fromList(bytes),
+      params: params,
+    );
 
     for (final size in ThumbSize.values) {
       final thumbAbs = await resolveThumbAbsPath(relPath, size);
-      final thumbBytes = await renderThumbJpeg(
-        absSourcePath: absPath,
-        params: params,
-        size: size,
-      );
-      await File(thumbAbs).writeAsBytes(thumbBytes, flush: true);
+      await File(thumbAbs).writeAsBytes(thumbs[size], flush: true);
       // Same path reused across updates; evict decode cache so UI
       // reloads latest bytes immediately after save.
       await FileImage(File(thumbAbs)).evict();

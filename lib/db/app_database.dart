@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +58,11 @@ class AppDatabase extends _$AppDatabase {
       // v5: add text overlays table for grid annotations.
       if (from < 5) {
         await m.createTable(gazeTextOverlays);
+      }
+      // v6: layout kind and vertical stack length.
+      if (from < 6) {
+        await m.addColumn(gazes, gazes.layout);
+        await m.addColumn(gazes, gazes.verticalCount);
       }
     },
   );

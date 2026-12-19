@@ -173,6 +173,18 @@
   "settingsBackupFailed": "The backup could not be completed.",
   "settingsBackupUnsupported": "This file is not a supported 9Gaze backup.",
   "settingsBackupUnreadable": "The backup could not be read.",
+  "layoutLabel": "Layout",
+  "layoutGrid": "3×3 grid",
+  "layoutVertical": "Vertical stack",
+  "verticalCountLabel": "Photos in the stack",
+  "verticalRemoveTitle": "Remove the last photo?",
+  "verticalRemoveMessage": "The bottom photo will be deleted.",
+  "stackSlotLabel": "Photo {index}",
+  "@stackSlotLabel": {
+    "placeholders": {
+      "index": {}
+    }
+  },
   "onboardingHomeCreateReturningTitle": "Run the tutorial again",
   "onboardingHomeCreateReturningBody": "Your saved gazes are listed below. Tap New Gaze to walk through import and export again, or open an existing gaze to practice editing."
 }

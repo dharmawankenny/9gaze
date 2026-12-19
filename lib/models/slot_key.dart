@@ -27,6 +27,19 @@ enum SlotKey {
   /// Optional second image for the centre cell, active only when
   /// the parent gaze has [Gaze.isDoublePrimary] set to true.
   primarySecondary,
+
+  /// Vertical-stack cells, top to bottom. Only used when the gaze
+  /// layout is `vertical`. Index 0 is the top cell.
+  stack_0,
+  stack_1,
+  stack_2,
+  stack_3,
+  stack_4,
+  stack_5,
+  stack_6,
+  stack_7,
+  stack_8,
+  stack_9,
 }
 
 /// Maps each [SlotKey] to its corresponding [GazeDirection] for
@@ -45,7 +58,44 @@ const Map<SlotKey, GazeDirection> kSlotKeyToDirection = {
   SlotKey.depression: GazeDirection.depression,
   SlotKey.levodepression: GazeDirection.levodepression,
   SlotKey.primarySecondary: GazeDirection.primary,
+  SlotKey.stack_0: GazeDirection.primary,
+  SlotKey.stack_1: GazeDirection.primary,
+  SlotKey.stack_2: GazeDirection.primary,
+  SlotKey.stack_3: GazeDirection.primary,
+  SlotKey.stack_4: GazeDirection.primary,
+  SlotKey.stack_5: GazeDirection.primary,
+  SlotKey.stack_6: GazeDirection.primary,
+  SlotKey.stack_7: GazeDirection.primary,
+  SlotKey.stack_8: GazeDirection.primary,
+  SlotKey.stack_9: GazeDirection.primary,
 };
+
+/// Top-to-bottom order of a vertical stack. Index 0 is the top.
+const List<SlotKey> kVerticalSlotOrder = [
+  SlotKey.stack_0,
+  SlotKey.stack_1,
+  SlotKey.stack_2,
+  SlotKey.stack_3,
+  SlotKey.stack_4,
+  SlotKey.stack_5,
+  SlotKey.stack_6,
+  SlotKey.stack_7,
+  SlotKey.stack_8,
+  SlotKey.stack_9,
+];
+
+/// Minimum and maximum cell counts for a vertical gaze.
+const int kVerticalSlotMin = 2;
+const int kVerticalSlotMax = 10;
+
+/// Slot key for vertical cell [index], where 0 is the top.
+SlotKey verticalSlotAt(int index) => kVerticalSlotOrder[index];
+
+/// Index of a vertical slot, or null when [key] is a 3×3 cell.
+int? verticalSlotIndex(SlotKey key) {
+  final index = kVerticalSlotOrder.indexOf(key);
+  return index < 0 ? null : index;
+}
 
 /// The canonical reading-order sequence of the nine grid cells.
 ///
@@ -77,6 +127,16 @@ const Map<SlotKey, String> kSlotKeyLabel = {
   SlotKey.depression: 'Bottom-center',
   SlotKey.levodepression: 'Bottom-right',
   SlotKey.primarySecondary: 'Center 2',
+  SlotKey.stack_0: '1',
+  SlotKey.stack_1: '2',
+  SlotKey.stack_2: '3',
+  SlotKey.stack_3: '4',
+  SlotKey.stack_4: '5',
+  SlotKey.stack_5: '6',
+  SlotKey.stack_6: '7',
+  SlotKey.stack_7: '8',
+  SlotKey.stack_8: '9',
+  SlotKey.stack_9: '10',
 };
 
 /// Snake_case suffix for exported single-slot filenames (e.g.
@@ -92,4 +152,14 @@ const Map<SlotKey, String> kSlotKeyExportSlug = {
   SlotKey.depression: 'bottom_center',
   SlotKey.levodepression: 'bottom_right',
   SlotKey.primarySecondary: 'center_secondary',
+  SlotKey.stack_0: 'stack_1',
+  SlotKey.stack_1: 'stack_2',
+  SlotKey.stack_2: 'stack_3',
+  SlotKey.stack_3: 'stack_4',
+  SlotKey.stack_4: 'stack_5',
+  SlotKey.stack_5: 'stack_6',
+  SlotKey.stack_6: 'stack_7',
+  SlotKey.stack_7: 'stack_8',
+  SlotKey.stack_8: 'stack_9',
+  SlotKey.stack_9: 'stack_10',
 };

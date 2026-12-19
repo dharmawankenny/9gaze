@@ -12,14 +12,20 @@ class GazeTextOverlaysRepository {
   Stream<List<GazeTextOverlay>> watchForGaze(int gazeId) {
     return (_db.select(_db.gazeTextOverlays)
           ..where((t) => t.gazeId.equals(gazeId))
-          ..orderBy([(t) => OrderingTerm.asc(t.zIndex), (t) => OrderingTerm.asc(t.id)]))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.zIndex),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
         .watch();
   }
 
   Future<List<GazeTextOverlay>> getForGaze(int gazeId) {
     return (_db.select(_db.gazeTextOverlays)
           ..where((t) => t.gazeId.equals(gazeId))
-          ..orderBy([(t) => OrderingTerm.asc(t.zIndex), (t) => OrderingTerm.asc(t.id)]))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.zIndex),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
         .get();
   }
 
@@ -28,9 +34,9 @@ class GazeTextOverlaysRepository {
     List<GazeTextOverlaysCompanion> rows,
   ) {
     return _db.transaction(() async {
-      await (_db.delete(_db.gazeTextOverlays)
-            ..where((t) => t.gazeId.equals(gazeId)))
-          .go();
+      await (_db.delete(
+        _db.gazeTextOverlays,
+      )..where((t) => t.gazeId.equals(gazeId))).go();
       if (rows.isEmpty) return;
       await _db.batch((b) {
         b.insertAll(_db.gazeTextOverlays, rows);

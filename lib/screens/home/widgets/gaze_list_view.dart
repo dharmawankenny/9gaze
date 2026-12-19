@@ -23,6 +23,7 @@ class GazeListView extends StatelessWidget {
   const GazeListView({
     super.key,
     required this.gazes,
+    required this.slotsByGaze,
     required this.isLoading,
     required this.hasError,
     required this.isFiltered,
@@ -30,6 +31,7 @@ class GazeListView extends StatelessWidget {
   });
 
   final List<Gaze> gazes;
+  final Map<int, List<GazeSlot>> slotsByGaze;
   final bool isLoading;
   final bool hasError;
 
@@ -75,6 +77,7 @@ class GazeListView extends StatelessWidget {
         return GazeListItem(
           key: ValueKey(gaze.id),
           gaze: gaze,
+          slots: slotsByGaze[gaze.id] ?? const [],
           onDeleteConfirmed: () => onDelete(gaze),
         );
       },

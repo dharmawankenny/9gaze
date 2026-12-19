@@ -110,14 +110,37 @@ class FaceAligner {
     ),
   );
 
-  /// Closes the shared ML Kit detector. Call once when the app is
+  /// Closes the shared ML Kit detectors. Call once when the app is
   /// shutting down to release native resources.
-  static Future<void> dispose() => _detector.close();
+  static Future<void> dispose() async {
+    await _detector.close();
+    await _fastDetector?.close();
+  }
+
+  /// Fast detector for assigning several photos at once.
+  /// Created on first use so a single replace does not pay for it.
+  static FaceDetector? _fastDetector;
+
+  static FaceDetector _fast() {
+    return _fastDetector ??= FaceDetector(
+      options: FaceDetectorOptions(
+        enableLandmarks: true,
+        enableContours: false,
+        enableClassification: false,
+        enableTracking: false,
+        performanceMode: FaceDetectorMode.fast,
+        minFaceSize: 0.15,
+      ),
+    );
+  }
 
   // ── Detection ────────────────────────────────────────────────
 
   /// Runs ML Kit face detection on [imagePath] and returns
   /// normalised eye boundary positions if a face is found.
+  ///
+  /// [fast] uses a lighter detector for multi-photo assign. A single
+  /// slot replace should leave [fast] false so contours stay on.
   ///
   /// When several faces are detected, picks the **largest** candidate
   /// (bounding-box area, then inter-eye span) so group photos anchor
@@ -128,9 +151,13 @@ class FaceAligner {
   /// rightmost point of right-eye contour → [EyeLandmarks.rightX].
   /// Falls back to landmark centres when contours are unavailable.
   /// Returns null when no face or no eye data is detected.
-  static Future<EyeLandmarks?> detectEyes(String imagePath) async {
+  static Future<EyeLandmarks?> detectEyes(
+    String imagePath, {
+    bool fast = false,
+  }) async {
     final inputImage = InputImage.fromFilePath(imagePath);
-    final faces = await _detector.processImage(inputImage);
+    final detector = fast ? _fast() : _detector;
+    final faces = await detector.processImage(inputImage);
     if (faces.isEmpty) return null;
 
     final imageSize = await _readImageSize(imagePath);

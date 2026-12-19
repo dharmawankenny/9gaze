@@ -508,6 +508,29 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsBackupUnreadable => 'Cadangan tidak bisa dibaca.';
 
   @override
+  String get layoutLabel => 'Tata letak';
+
+  @override
+  String get layoutGrid => 'Grid 3×3';
+
+  @override
+  String get layoutVertical => 'Tumpukan vertikal';
+
+  @override
+  String get verticalCountLabel => 'Foto dalam tumpukan';
+
+  @override
+  String get verticalRemoveTitle => 'Hapus foto terakhir?';
+
+  @override
+  String get verticalRemoveMessage => 'Foto paling bawah akan dihapus.';
+
+  @override
+  String stackSlotLabel(Object index) {
+    return 'Foto $index';
+  }
+
+  @override
   String get onboardingHomeCreateReturningTitle => 'Jalankan tutorial lagi';
 
   @override

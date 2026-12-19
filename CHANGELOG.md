@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0] - 2026-12-09
+
+### English
+
+- **Smoother libraries**: the home list keeps up on mid-range phones when many gazes are saved. Photos are decoded at the size on screen, and thumbnails are built without blocking the UI.
+- **Vertical stack**: a new gaze can be a single column of 2 to 10 photos. Each photo is full width and half a square tall. The 3×3 grid, including compact mode and dual primary, is unchanged.
+
+### Bahasa Indonesia
+
+- **Pustaka lebih halus**: daftar beranda tetap lancar di ponsel menengah saat banyak tatapan tersimpan. Foto didekode sesuai ukuran di layar, dan thumbnail dibuat tanpa menahan antarmuka.
+- **Tumpukan vertikal**: tatapan baru bisa berupa satu kolom berisi 2 sampai 10 foto. Setiap foto selebar penuh dan setinggi setengah persegi. Grid 3×3, termasuk mode pendek dan dua tatapan tengah, tidak berubah.
+
+---
+
 ## [1.3.0] - 2026-10-04
 
 ### English

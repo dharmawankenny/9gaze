@@ -1004,6 +1004,48 @@ abstract class AppLocalizations {
   /// **'The backup could not be read.'**
   String get settingsBackupUnreadable;
 
+  /// No description provided for @layoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get layoutLabel;
+
+  /// No description provided for @layoutGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'3×3 grid'**
+  String get layoutGrid;
+
+  /// No description provided for @layoutVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical stack'**
+  String get layoutVertical;
+
+  /// No description provided for @verticalCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos in the stack'**
+  String get verticalCountLabel;
+
+  /// No description provided for @verticalRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the last photo?'**
+  String get verticalRemoveTitle;
+
+  /// No description provided for @verticalRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The bottom photo will be deleted.'**
+  String get verticalRemoveMessage;
+
+  /// No description provided for @stackSlotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {index}'**
+  String stackSlotLabel(Object index);
+
   /// No description provided for @onboardingHomeCreateReturningTitle.
   ///
   /// In en, this message translates to:

@@ -158,6 +158,18 @@
   "settingsBackupFailed": "Cadangan tidak bisa diselesaikan.",
   "settingsBackupUnsupported": "File ini bukan cadangan 9Gaze yang didukung.",
   "settingsBackupUnreadable": "Cadangan tidak bisa dibaca.",
+  "layoutLabel": "Tata letak",
+  "layoutGrid": "Grid 3×3",
+  "layoutVertical": "Tumpukan vertikal",
+  "verticalCountLabel": "Foto dalam tumpukan",
+  "verticalRemoveTitle": "Hapus foto terakhir?",
+  "verticalRemoveMessage": "Foto paling bawah akan dihapus.",
+  "stackSlotLabel": "Foto {index}",
+  "@stackSlotLabel": {
+    "placeholders": {
+      "index": {}
+    }
+  },
   "onboardingHomeCreateReturningTitle": "Jalankan tutorial lagi",
   "onboardingHomeCreateReturningBody": "Tatapan tersimpan Anda ada di daftar di bawah. Ketuk Tatapan Baru untuk mengulang impor dan ekspor, atau buka tatapan yang ada untuk berlatih mengedit."
 }

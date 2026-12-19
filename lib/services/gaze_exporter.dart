@@ -29,6 +29,7 @@ import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 
 import 'package:kensa_9gaze/db/app_database.dart';
+import 'package:kensa_9gaze/models/gaze_layout.dart';
 import 'package:kensa_9gaze/models/slot_key.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
 import 'package:kensa_9gaze/services/text_overlay_layout.dart';
@@ -81,9 +82,11 @@ class GazeExporter {
 
       Uint8List? primaryStripBytes;
       String? primaryFilename;
-      if (gaze.isDoublePrimary) {
-        primaryStripBytes =
-            await _renderPrimaryStripOnly(gaze: gaze, slots: slots);
+      if (gaze.isDoublePrimary && gaze.layout != GazeLayout.vertical) {
+        primaryStripBytes = await _renderPrimaryStripOnly(
+          gaze: gaze,
+          slots: slots,
+        );
         primaryFilename =
             '9gaze_${normalizedName}_${shortId}_${timeTag}_primary.jpg';
       }
@@ -127,8 +130,7 @@ class GazeExporter {
   }) async {
     try {
       final shortId = _uuid.v4().replaceAll('-', '').substring(0, 8);
-      final normalizedName =
-          _normalizeGazeFileSegment(gazeNameForFile);
+      final normalizedName = _normalizeGazeFileSegment(gazeNameForFile);
       final slug = kSlotKeyExportSlug[slotKey]!;
       final timeTag = DateTime.now().microsecondsSinceEpoch
           .toRadixString(36)
@@ -152,12 +154,7 @@ class GazeExporter {
       await _drawSlotCell(
         canvas: canvas,
         slot: slot,
-        cellRect: Rect.fromLTWH(
-          0,
-          0,
-          canvasW.toDouble(),
-          canvasH.toDouble(),
-        ),
+        cellRect: Rect.fromLTWH(0, 0, canvasW.toDouble(), canvasH.toDouble()),
         overrideTranslateX: translateX,
         overrideTranslateY: translateY,
         overrideScale: scale,
@@ -175,8 +172,7 @@ class GazeExporter {
       final rawBytes = byteData.buffer.asUint8List();
       uiImage.dispose();
 
-      final encoded =
-          await compute(_encodeJpeg, (rawBytes, canvasW, canvasH));
+      final encoded = await compute(_encodeJpeg, (rawBytes, canvasW, canvasH));
       await Gal.putImageBytes(
         encoded,
         name: _galImageBaseName(filename),
@@ -221,6 +217,16 @@ class GazeExporter {
     Locale? locale,
     double? referenceFrameWidth,
   }) async {
+    if (gaze.layout == GazeLayout.vertical) {
+      return _renderVerticalCollage(
+        gaze: gaze,
+        slots: slots,
+        overlays: overlays,
+        locale: locale,
+        referenceFrameWidth: referenceFrameWidth,
+      );
+    }
+
     final isCompact = gaze.isCompact;
     final isDualPrimary = gaze.isDoublePrimary;
 
@@ -321,6 +327,71 @@ class GazeExporter {
     return encoded;
   }
 
+  /// One full-width column. Each cell is 1080×540 (2:1).
+  static Future<Uint8List> _renderVerticalCollage({
+    required Gaze gaze,
+    required List<GazeSlot> slots,
+    required List<GazeTextOverlay> overlays,
+    Locale? locale,
+    double? referenceFrameWidth,
+  }) async {
+    final count = gaze.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
+    final cellW = kExportGridPx;
+    final cellH = kCompactCellH * 3;
+    final canvasW = cellW;
+    final canvasH = cellH * count;
+    final slotMap = {for (final slot in slots) slot.slotKey: slot};
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, canvasW.toDouble(), canvasH.toDouble()),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, canvasW.toDouble(), canvasH.toDouble()),
+      Paint()..color = const ui.Color(0xFF000000),
+    );
+
+    for (var i = 0; i < count; i++) {
+      await _drawSlotCell(
+        canvas: canvas,
+        slot: slotMap[verticalSlotAt(i).name],
+        cellRect: Rect.fromLTWH(
+          0,
+          (i * cellH).toDouble(),
+          cellW.toDouble(),
+          cellH.toDouble(),
+        ),
+      );
+    }
+
+    for (final overlay in overlays) {
+      _drawTextOverlay(
+        canvas: canvas,
+        overlay: overlay,
+        canvasW: canvasW.toDouble(),
+        canvasH: canvasH.toDouble(),
+        locale: locale,
+        referenceFrameWidth: referenceFrameWidth,
+      );
+    }
+
+    final picture = recorder.endRecording();
+    final uiImage = await picture.toImage(canvasW, canvasH);
+    final byteData = await uiImage.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    uiImage.dispose();
+    if (byteData == null) {
+      throw StateError('Failed to obtain raw RGBA bytes from canvas.');
+    }
+    return compute(_encodeJpeg, (
+      byteData.buffer.asUint8List(),
+      canvasW,
+      canvasH,
+    ));
+  }
+
   /// Vertical strip: [primary] on top, [primarySecondary] below.
   ///
   /// Matches how each **half** looks in the grid: every half is
@@ -333,8 +404,7 @@ class GazeExporter {
   }) async {
     final canvasW = kExportGridPx;
     // Two stacked 2:1 halves: standard ⇒ square canvas; compact ⇒ 2:1 canvas.
-    final canvasH =
-        gaze.isCompact ? kExportGridPx ~/ 2 : kExportGridPx;
+    final canvasH = gaze.isCompact ? kExportGridPx ~/ 2 : kExportGridPx;
     final halfH = canvasH ~/ 2;
 
     final recorder = ui.PictureRecorder();
@@ -398,7 +468,8 @@ class GazeExporter {
       return;
     }
 
-    final liveTransforms = overrideTranslateX != null &&
+    final liveTransforms =
+        overrideTranslateX != null &&
         overrideTranslateY != null &&
         overrideScale != null &&
         overrideRotation != null;
@@ -412,8 +483,7 @@ class GazeExporter {
     // scale it to fill the cell — no matrix arithmetic needed.
     if (!liveTransforms && File(thumbAbsPath).existsSync()) {
       final bytes = await File(thumbAbsPath).readAsBytes();
-      final codec =
-          await ui.instantiateImageCodec(Uint8List.fromList(bytes));
+      final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
       final frame = await codec.getNextFrame();
       final thumbImg = frame.image;
 
@@ -434,7 +504,11 @@ class GazeExporter {
     // Fallback: full-resolution decode + transform application.
     final absPath = await ImageStorage.resolveAbsPath(slot.imagePath);
     final bytes = await File(absPath).readAsBytes();
-    final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
+    final target = cellRect.width.round().clamp(1, 2048);
+    final codec = await ui.instantiateImageCodec(
+      Uint8List.fromList(bytes),
+      targetWidth: target,
+    );
     final frame = await codec.getNextFrame();
     final srcImage = frame.image;
 
@@ -451,8 +525,7 @@ class GazeExporter {
       final ely = slot.eyeLeftY! * sh;
       final erx = slot.eyeRightX! * sw;
       final ery = slot.eyeRightY! * sh;
-      final span =
-          math.sqrt(math.pow(erx - elx, 2) + math.pow(ery - ely, 2));
+      final span = math.sqrt(math.pow(erx - elx, 2) + math.pow(ery - ely, 2));
       baseScale = span > 0 ? fw / span : fw / sw;
     } else {
       baseScale = math.max(fw / sw, fh / sh);
@@ -484,6 +557,11 @@ class GazeExporter {
     canvas.rotate(rot);
     canvas.scale(totalScale, totalScale);
     canvas.translate(-imgCx, -imgCy);
+    final decodedW = srcImage.width.toDouble();
+    final decodedH = srcImage.height.toDouble();
+    if (decodedW > 0 && decodedH > 0) {
+      canvas.scale(sw / decodedW, sh / decodedH);
+    }
     canvas.drawImage(srcImage, Offset.zero, Paint());
     canvas.restore();
     srcImage.dispose();
@@ -575,6 +653,7 @@ class ExportResult {
 
   final bool success;
   final String? filename;
+
   /// Set when [Gaze.isDoublePrimary]: dual-primary strip export `*_primary.jpg`.
   final String? secondaryFilename;
   final String? error;

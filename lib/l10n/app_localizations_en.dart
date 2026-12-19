@@ -507,6 +507,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackupUnreadable => 'The backup could not be read.';
 
   @override
+  String get layoutLabel => 'Layout';
+
+  @override
+  String get layoutGrid => '3×3 grid';
+
+  @override
+  String get layoutVertical => 'Vertical stack';
+
+  @override
+  String get verticalCountLabel => 'Photos in the stack';
+
+  @override
+  String get verticalRemoveTitle => 'Remove the last photo?';
+
+  @override
+  String get verticalRemoveMessage => 'The bottom photo will be deleted.';
+
+  @override
+  String stackSlotLabel(Object index) {
+    return 'Photo $index';
+  }
+
+  @override
   String get onboardingHomeCreateReturningTitle => 'Run the tutorial again';
 
   @override

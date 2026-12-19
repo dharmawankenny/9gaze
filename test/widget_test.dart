@@ -10,5 +10,9 @@ void main() {
 
     expect(find.text('9Gaze'), findsOneWidget);
     expect(find.text('New Gaze'), findsOneWidget);
+
+    // Drift schedules the SQLite open on a zero-duration timer
+    // during the first frame. Elapse it so the test can finish.
+    await tester.pump(Duration.zero);
   });
 }

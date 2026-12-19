@@ -46,7 +46,8 @@ class TextOverlayLayout {
     double? referenceFrameWidth,
     Locale? locale,
   }) {
-    final referenceWidth = (referenceFrameWidth == null || referenceFrameWidth <= 0)
+    final referenceWidth =
+        (referenceFrameWidth == null || referenceFrameWidth <= 0)
         ? frameWidth
         : referenceFrameWidth;
     final frameScale = frameWidth / referenceWidth;
@@ -106,15 +107,11 @@ class TextOverlayLayout {
       textOffsetY: textOffsetY,
     );
   }
-
 }
 
 /// Paints text overlay box exactly like export pipeline.
 class TextOverlayBoxPainter extends CustomPainter {
-  const TextOverlayBoxPainter({
-    required this.layout,
-    required this.bgColor,
-  });
+  const TextOverlayBoxPainter({required this.layout, required this.bgColor});
 
   final TextOverlayLayoutResult layout;
   final int? bgColor;
@@ -131,7 +128,10 @@ class TextOverlayBoxPainter extends CustomPainter {
     for (var i = 0; i < layout.linePainters.length; i++) {
       layout.linePainters[i].paint(
         canvas,
-        Offset(layout.textOffsetX, layout.textOffsetY + (layout.lineHeight * i)),
+        Offset(
+          layout.textOffsetX,
+          layout.textOffsetY + (layout.lineHeight * i),
+        ),
       );
     }
   }
