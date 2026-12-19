@@ -94,6 +94,8 @@
   "onboardingCreateNameBody": "Only a name is required. Choose something you will recognize in the list.",
   "onboardingCreateNotesTitle": "Notes (optional)",
   "onboardingCreateNotesBody": "Optional notes for your own reference, such as a session label or date.",
+  "onboardingCreateLayoutTitle": "This tour uses a 3×3 grid",
+  "onboardingCreateLayoutBody": "You can also make a vertical stack. This tutorial shows how to build the 3×3 grid.",
   "onboardingCreateSubmitTitle": "Open your grid",
   "onboardingCreateSubmitBody": "Tap Create Gaze. You will assign photos to each labeled slot next.",
   "onboardingDetailSlotsTitle": "Nine labeled slots",

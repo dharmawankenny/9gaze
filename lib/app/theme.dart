@@ -24,9 +24,9 @@ const kErrorContainer = Color(0xFF93000A);
 
 /// Solid midnight navy for cards. Overlays stay opaque so type
 /// remains readable on top of photos.
-const kGlassCard = Color(0xFF070F26);
+const kGlassCard = Color(0xFF030814);
 
-/// Solid surface for sheets, dialogs, and the onboarding card.
+/// Solid surface for dialogs and snackbars.
 const kGlassSheet = Color(0xFF0E1838);
 
 /// 1px specular rim, on-surface at 15%.

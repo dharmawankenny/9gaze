@@ -206,11 +206,11 @@ class _OnboardingTooltipCardState extends State<_OnboardingTooltipCard> {
       child: SizedBox(
         width: cardWidth,
         child: Material(
-          color: kGlassSheet,
+          color: kGlassCard,
           elevation: 0,
           shape: AppTheme.dialogShape(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

@@ -49,7 +49,7 @@ class _GlassPanelState extends State<GlassPanel> {
         : Border.all(color: _focused ? kAccentBlue : kRim);
     Widget panel = DecoratedBox(
       decoration: BoxDecoration(
-        color: widget.sheet ? kGlassSheet : kGlassCard,
+        color: kGlassCard,
         borderRadius: widget.borderRadius,
         border: border,
       ),

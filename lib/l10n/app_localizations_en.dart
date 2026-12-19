@@ -261,6 +261,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional notes for your own reference, such as a session label or date.';
 
   @override
+  String get onboardingCreateLayoutTitle => 'This tour uses a 3×3 grid';
+
+  @override
+  String get onboardingCreateLayoutBody =>
+      'You can also make a vertical stack. This tutorial shows how to build the 3×3 grid.';
+
+  @override
   String get onboardingCreateSubmitTitle => 'Open your grid';
 
   @override

@@ -91,12 +91,12 @@ class _CompleteLayerState extends State<_CompleteLayer>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
-                  color: kGlassSheet,
+                  color: kGlassCard,
                   elevation: 0,
                   shape: AppTheme.dialogShape(),
                   clipBehavior: Clip.antiAlias,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

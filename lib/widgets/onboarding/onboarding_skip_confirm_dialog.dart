@@ -6,6 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 
+/// Destructive fill on the skip confirmation.
+const _kSkipRed = Color(0xFFD32F2F);
+
+/// Lighter red rim, same role as [kButtonRim] on a cobalt button.
+const _kSkipRedRim = Color(0xFFFF5A54);
+
 /// Asks the user to confirm skipping the tour.
 class OnboardingSkipConfirmDialog {
   OnboardingSkipConfirmDialog._();
@@ -99,12 +105,12 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
-                  color: kGlassSheet,
+                  color: kGlassCard,
                   elevation: 0,
                   shape: AppTheme.dialogShape(),
                   clipBehavior: Clip.antiAlias,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,10 +139,11 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                               child: TextButton(
                                 onPressed: widget.onCancel,
                                 style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFF3A3A3A),
+                                  backgroundColor: Colors.transparent,
                                   foregroundColor: kWhite,
                                   minimumSize: const Size.fromHeight(48),
                                   alignment: Alignment.center,
+                                  side: const BorderSide(color: kRim),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -155,10 +162,15 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                               child: TextButton(
                                 onPressed: widget.onConfirm,
                                 style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD32F2F),
+                                  backgroundColor: _kSkipRed,
                                   foregroundColor: kWhite,
                                   minimumSize: const Size.fromHeight(48),
                                   alignment: Alignment.center,
+                                  side: const BorderSide(
+                                    color: _kSkipRedRim,
+                                    width: 2,
+                                    strokeAlign: BorderSide.strokeAlignInside,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),

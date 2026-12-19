@@ -261,6 +261,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Catatan opsional untuk referensi Anda, misalnya label sesi atau tanggal.';
 
   @override
+  String get onboardingCreateLayoutTitle => 'Tur ini memakai grid 3×3';
+
+  @override
+  String get onboardingCreateLayoutBody =>
+      'Anda juga bisa membuat tumpukan vertikal. Tutorial ini menunjukkan cara membuat grid 3×3.';
+
+  @override
   String get onboardingCreateSubmitTitle => 'Buka grid Anda';
 
   @override

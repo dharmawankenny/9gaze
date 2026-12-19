@@ -79,6 +79,8 @@
   "onboardingCreateNameBody": "Hanya nama yang wajib. Pilih nama yang mudah dikenali di daftar.",
   "onboardingCreateNotesTitle": "Catatan (opsional)",
   "onboardingCreateNotesBody": "Catatan opsional untuk referensi Anda, misalnya label sesi atau tanggal.",
+  "onboardingCreateLayoutTitle": "Tur ini memakai grid 3×3",
+  "onboardingCreateLayoutBody": "Anda juga bisa membuat tumpukan vertikal. Tutorial ini menunjukkan cara membuat grid 3×3.",
   "onboardingCreateSubmitTitle": "Buka grid Anda",
   "onboardingCreateSubmitBody": "Ketuk Buat Tatapan. Berikutnya Anda menetapkan foto ke setiap slot berlabel.",
   "onboardingDetailSlotsTitle": "Sembilan slot berlabel",

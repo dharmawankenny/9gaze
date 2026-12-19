@@ -572,6 +572,18 @@ abstract class AppLocalizations {
   /// **'Optional notes for your own reference, such as a session label or date.'**
   String get onboardingCreateNotesBody;
 
+  /// No description provided for @onboardingCreateLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This tour uses a 3×3 grid'**
+  String get onboardingCreateLayoutTitle;
+
+  /// No description provided for @onboardingCreateLayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also make a vertical stack. This tutorial shows how to build the 3×3 grid.'**
+  String get onboardingCreateLayoutBody;
+
   /// No description provided for @onboardingCreateSubmitTitle.
   ///
   /// In en, this message translates to:

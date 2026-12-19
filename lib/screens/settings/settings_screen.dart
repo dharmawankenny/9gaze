@@ -255,7 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   if (storage == null)
                     const Padding(
-                      padding: EdgeInsets.all(20),
+                      padding: EdgeInsets.symmetric(vertical: 8),
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else ...[
@@ -291,48 +291,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
               _SectionLabel(l10n.aboutApp),
               _SettingsCard(
+                bottom: 18,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.appTitle,
-                          style: AppText.style(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: kWhite,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.appTitle,
+                        style: AppText.style(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: kWhite,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          version == null ? '' : l10n.aboutVersion(version),
-                          style: AppText.style(
-                            fontSize: 14,
-                            color: kWhite.withValues(alpha: 0.55),
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        version == null ? '' : l10n.aboutVersion(version),
+                        style: AppText.style(
+                          fontSize: 14,
+                          color: kWhite.withValues(alpha: 0.55),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.aboutAppBody,
-                          style: AppText.style(
-                            fontSize: 15,
-                            height: 1.45,
-                            color: kWhite.withValues(alpha: 0.75),
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.aboutAppBody,
+                        style: AppText.style(
+                          fontSize: 15,
+                          height: 1.45,
+                          color: kWhite.withValues(alpha: 0.75),
                         ),
-                        const SizedBox(height: 12),
-                        SelectableText(
-                          '9gaze@atelierkensa.com',
-                          style: AppText.style(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: kAccentBlue,
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+                      SelectableText(
+                        '9gaze@atelierkensa.com',
+                        style: AppText.style(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: kAccentBlue,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -372,17 +370,23 @@ class _SectionLabel extends StatelessWidget {
 
 /// Rounded group of settings rows.
 class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children});
+  const _SettingsCard({required this.children, this.bottom = 12});
 
   final List<Widget> children;
+
+  /// Bottom inset. The about card uses 18.
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: AppTheme.card(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }
@@ -406,6 +410,7 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       enabled: onTap != null,
+      contentPadding: const EdgeInsets.symmetric(vertical: 8),
       leading: Icon(icon, color: kWhite),
       title: Text(
         title,
@@ -434,7 +439,7 @@ class _StorageBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

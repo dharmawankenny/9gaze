@@ -23,6 +23,7 @@ class OnboardingController extends ChangeNotifier {
   final GlobalKey homeCreateButtonKey = GlobalKey();
   final GlobalKey createNameKey = GlobalKey();
   final GlobalKey createNotesKey = GlobalKey();
+  final GlobalKey createLayoutKey = GlobalKey();
   final GlobalKey createSubmitKey = GlobalKey();
   final GlobalKey detailSlotsGridKey = GlobalKey();
   final GlobalKey detailPickSlotKey = GlobalKey();
@@ -134,6 +135,7 @@ class OnboardingController extends ChangeNotifier {
       OnboardingStep.homeCreateButton => homeCreateButtonKey,
       OnboardingStep.createName => createNameKey,
       OnboardingStep.createNotes => createNotesKey,
+      OnboardingStep.createLayout => createLayoutKey,
       OnboardingStep.createSubmit => createSubmitKey,
       OnboardingStep.detailSlotsGrid => detailSlotsGridKey,
       OnboardingStep.detailPickSlot => detailPickSlotKey,

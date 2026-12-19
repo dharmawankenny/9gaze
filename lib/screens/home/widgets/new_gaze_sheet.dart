@@ -43,7 +43,7 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
   /// True after a successful insert, triggers the confirmation UI.
   bool _submitted = false;
 
-  /// Layout chosen for the new gaze. Hidden during the tour.
+  /// Layout chosen for the new gaze. The tour stays on the 3×3 grid.
   String _layout = GazeLayout.grid3x3;
 
   /// Stack length when [_layout] is vertical.
@@ -85,6 +85,9 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
     _syncCreateNameAdvanceEnabled();
     if (_onboarding?.currentStep == OnboardingStep.createNotes) {
       _notesFocusNode.requestFocus();
+    } else if (_onboarding?.currentStep == OnboardingStep.createLayout) {
+      _focusNode.unfocus();
+      _notesFocusNode.unfocus();
     }
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _tryStartSheetShowcase(),
@@ -111,9 +114,16 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
     final step = onboarding.currentStep;
     if (step == OnboardingStep.createName ||
         step == OnboardingStep.createNotes ||
+        step == OnboardingStep.createLayout ||
         step == OnboardingStep.createSubmit) {
       onboarding.startShowcaseForCurrentStep();
     }
+  }
+
+  /// Keeps the tour on the 3×3 grid. Later steps assume that layout.
+  void _handleLayoutSelected(String layout) {
+    if (_submitted || _onboarding?.isActive == true) return;
+    setState(() => _layout = layout);
   }
 
   /// Validates, inserts the gaze, shows confirmation, closes the
@@ -258,78 +268,84 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
 
             const SizedBox(height: 12),
 
-            if (OnboardingScope.maybeOf(context)?.isActive != true) ...[
-              Text(
-                l10n.layoutLabel,
-                style: AppText.style(
-                  color: kWhite.withValues(alpha: 0.7),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+            OnboardingTarget(
+              step: OnboardingStep.createLayout,
+              targetBorderRadius: BorderRadius.circular(kRadiusMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.layoutLabel,
+                    style: AppText.style(
+                      color: kWhite.withValues(alpha: 0.7),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _LayoutChoice(
+                          label: l10n.layoutGrid,
+                          selected: _layout == GazeLayout.grid3x3,
+                          onPressed: _submitted
+                              ? null
+                              : () => _handleLayoutSelected(GazeLayout.grid3x3),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _LayoutChoice(
+                          label: l10n.layoutVertical,
+                          selected: _layout == GazeLayout.vertical,
+                          onPressed: _submitted
+                              ? null
+                              : () =>
+                                    _handleLayoutSelected(GazeLayout.vertical),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+            if (_layout == GazeLayout.vertical) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
-                    child: _LayoutChoice(
-                      label: l10n.layoutGrid,
-                      selected: _layout == GazeLayout.grid3x3,
-                      onPressed: _submitted
-                          ? null
-                          : () => setState(() => _layout = GazeLayout.grid3x3),
+                    child: Text(
+                      l10n.verticalCountLabel,
+                      style: AppText.style(color: kWhite, fontSize: 14),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _LayoutChoice(
-                      label: l10n.layoutVertical,
-                      selected: _layout == GazeLayout.vertical,
-                      onPressed: _submitted
-                          ? null
-                          : () => setState(() => _layout = GazeLayout.vertical),
+                  IconButton(
+                    tooltip: l10n.verticalRemoveTitle,
+                    onPressed: _submitted || _verticalCount <= kVerticalSlotMin
+                        ? null
+                        : () => setState(() => _verticalCount--),
+                    icon: const Icon(Icons.remove, color: kWhite),
+                  ),
+                  Text(
+                    '$_verticalCount',
+                    style: AppText.style(
+                      color: kWhite,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.verticalCountLabel,
+                    onPressed: _submitted || _verticalCount >= kVerticalSlotMax
+                        ? null
+                        : () => setState(() => _verticalCount++),
+                    icon: const Icon(Icons.add, color: kWhite),
                   ),
                 ],
               ),
-              if (_layout == GazeLayout.vertical) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.verticalCountLabel,
-                        style: AppText.style(color: kWhite, fontSize: 14),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.verticalRemoveTitle,
-                      onPressed:
-                          _submitted || _verticalCount <= kVerticalSlotMin
-                          ? null
-                          : () => setState(() => _verticalCount--),
-                      icon: const Icon(Icons.remove, color: kWhite),
-                    ),
-                    Text(
-                      '$_verticalCount',
-                      style: AppText.style(
-                        color: kWhite,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.verticalCountLabel,
-                      onPressed:
-                          _submitted || _verticalCount >= kVerticalSlotMax
-                          ? null
-                          : () => setState(() => _verticalCount++),
-                      icon: const Icon(Icons.add, color: kWhite),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
             ],
+            const SizedBox(height: 12),
 
             // ── Submit button ────────────────────────────────────
             OnboardingTarget(
