@@ -181,7 +181,10 @@
   "verticalCountLabel": "Photos in the stack",
   "verticalRemoveTitle": "Remove the last photo?",
   "verticalRemoveMessage": "The bottom photo will be deleted.",
-  "stackSlotLabel": "Photo {index}",
+  "verticalAddSlot": "Add Slot",
+  "verticalDeleteSlotTitle": "Delete this slot?",
+  "verticalDeleteSlotMessage": "This slot will be removed from the stack.",
+  "stackSlotLabel": "Slot {index}",
   "@stackSlotLabel": {
     "placeholders": {
       "index": {}

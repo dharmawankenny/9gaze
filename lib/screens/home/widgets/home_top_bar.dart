@@ -8,8 +8,8 @@ import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
 
 /// Renders the gaze icon, the "9Gaze" title, and a settings button.
 ///
-/// The mark is a 48 px frame with a 1 px specular rim and a
-/// 24 px face.
+/// The mark is a 48 px frame in the primary button fill, with
+/// the same inner cobalt rim, and a 24 px face.
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, required this.onOpenSettings});
 
@@ -28,7 +28,8 @@ class HomeTopBar extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              border: Border.all(color: kRim),
+              color: kAccentBlue,
+              border: Border.fromBorderSide(AppTheme.buttonSide),
               borderRadius: BorderRadius.circular(kRadiusLg),
             ),
             alignment: Alignment.center,

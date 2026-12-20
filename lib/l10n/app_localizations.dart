@@ -1052,10 +1052,28 @@ abstract class AppLocalizations {
   /// **'The bottom photo will be deleted.'**
   String get verticalRemoveMessage;
 
+  /// No description provided for @verticalAddSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Slot'**
+  String get verticalAddSlot;
+
+  /// No description provided for @verticalDeleteSlotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this slot?'**
+  String get verticalDeleteSlotTitle;
+
+  /// No description provided for @verticalDeleteSlotMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This slot will be removed from the stack.'**
+  String get verticalDeleteSlotMessage;
+
   /// No description provided for @stackSlotLabel.
   ///
   /// In en, this message translates to:
-  /// **'Photo {index}'**
+  /// **'Slot {index}'**
   String stackSlotLabel(Object index);
 
   /// No description provided for @onboardingHomeCreateReturningTitle.

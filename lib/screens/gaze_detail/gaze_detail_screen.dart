@@ -223,57 +223,70 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
     if (mounted) setState(() => _flagsLoading = false);
   }
 
-  /// Grows or shrinks the vertical stack. Removing a filled tail
-  /// cell asks first, then deletes that photo.
-  Future<void> _handleVerticalCount(int next) async {
-    final clamped = next.clamp(kVerticalSlotMin, kVerticalSlotMax);
+  /// True while a vertical slot is being added or removed.
+  bool _verticalMutating = false;
+
+  /// Appends one empty cell, up to [kVerticalSlotMax].
+  Future<void> _handleAddVerticalSlot() async {
+    if (_verticalMutating) return;
     final current = _current.verticalCount.clamp(
       kVerticalSlotMin,
       kVerticalSlotMax,
     );
-    if (clamped == current || _flagsLoading) return;
+    if (current >= kVerticalSlotMax) return;
 
-    if (clamped < current) {
-      final slots = await _slotsRepo.getAllForGaze(_current.id);
-      final doomed = slots.where((slot) {
-        final key = SlotKey.values.where((item) => item.name == slot.slotKey);
-        if (key.isEmpty) return false;
-        final index = verticalSlotIndex(key.first);
-        return index != null && index >= clamped;
-      }).toList();
-      if (doomed.isNotEmpty && mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: kGlassSheet,
-            title: Text(l10n.verticalRemoveTitle),
-            content: Text(l10n.verticalRemoveMessage),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(l10n.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(l10n.delete),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true) return;
-      }
-      for (final slot in doomed) {
-        await ImageStorage.deleteSlotFile(slot.imagePath);
-        await ImageStorage.deleteThumbnails(slot.imagePath);
-        await _slotsRepo.deleteById(slot.id);
-      }
+    setState(() => _verticalMutating = true);
+    try {
+      await _repo.updateVerticalCount(_current.id, current + 1);
+      final updated = await _repo.getById(_current.id);
+      if (!mounted) return;
+      setState(() => _current = updated);
+    } finally {
+      if (mounted) setState(() => _verticalMutating = false);
+    }
+  }
+
+  /// Removes the cell at [index] and shifts every cell below it up.
+  ///
+  /// A photo in that cell is deleted with its thumbnails. The stack
+  /// never drops below [kVerticalSlotMin].
+  Future<void> _handleDeleteVerticalSlot(int index) async {
+    final current = _current.verticalCount.clamp(
+      kVerticalSlotMin,
+      kVerticalSlotMax,
+    );
+    if (current <= kVerticalSlotMin || index < 0 || index >= current) {
+      return;
     }
 
-    await _repo.updateVerticalCount(_current.id, clamped);
-    final updated = await _repo.getById(_current.id);
-    if (!mounted) return;
-    setState(() => _current = updated);
+    setState(() => _verticalMutating = true);
+    try {
+      final slots = await _slotsRepo.getAllForGaze(_current.id);
+      final byKey = {for (final slot in slots) slot.slotKey: slot};
+      final removed = byKey[verticalSlotAt(index).name];
+      if (removed != null) {
+        await ImageStorage.deleteSlotFile(removed.imagePath);
+        await ImageStorage.deleteThumbnails(removed.imagePath);
+        await _slotsRepo.deleteById(removed.id);
+      }
+
+      final moves = <int, String>{};
+      for (var i = index + 1; i < current; i++) {
+        final slot = byKey[verticalSlotAt(i).name];
+        if (slot == null) continue;
+        moves[slot.id] = verticalSlotAt(i - 1).name;
+      }
+      if (moves.isNotEmpty) {
+        await _slotsRepo.reorderSlots(moves);
+      }
+
+      await _repo.updateVerticalCount(_current.id, current - 1);
+      final updated = await _repo.getById(_current.id);
+      if (!mounted) return;
+      setState(() => _current = updated);
+    } finally {
+      if (mounted) setState(() => _verticalMutating = false);
+    }
   }
 
   /// Renders the 3×3 collage and exports it to the device gallery.
@@ -2114,6 +2127,8 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                 _canRedoRearrange = canRedo;
                               });
                             },
+                            onDeleteSlot: _handleDeleteVerticalSlot,
+                            actionsEnabled: !_verticalMutating,
                             overlayBuilder: _buildOverlayLayer,
                           )
                         else
@@ -2199,62 +2214,13 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                     ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 8,
-                                      ),
-                                      decoration: AppTheme.card(),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              l10n.verticalCountLabel,
-                                              style: AppText.style(
-                                                color: kWhite,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: l10n.verticalRemoveTitle,
-                                            onPressed:
-                                                _current.verticalCount <=
-                                                    kVerticalSlotMin
-                                                ? null
-                                                : () => _handleVerticalCount(
-                                                    _current.verticalCount - 1,
-                                                  ),
-                                            icon: const Icon(
-                                              Icons.remove,
-                                              color: kWhite,
-                                            ),
-                                          ),
-                                          Text(
-                                            '${_current.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax)}',
-                                            style: AppText.style(
-                                              color: kWhite,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: l10n.verticalCountLabel,
-                                            onPressed:
-                                                _current.verticalCount >=
-                                                    kVerticalSlotMax
-                                                ? null
-                                                : () => _handleVerticalCount(
-                                                    _current.verticalCount + 1,
-                                                  ),
-                                            icon: const Icon(
-                                              Icons.add,
-                                              color: kWhite,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                    child: _VerticalAddButton(
+                                      enabled:
+                                          !_verticalMutating &&
+                                          _current.verticalCount <
+                                              kVerticalSlotMax,
+                                      label: l10n.verticalAddSlot,
+                                      onPressed: _handleAddVerticalSlot,
                                     ),
                                   )
                                 else
@@ -2433,6 +2399,8 @@ class _GazeDetailScreenState extends State<GazeDetailScreen> {
                     ),
                   ),
                 ),
+                // Keeps the scrolling stack off the export button.
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -2608,3 +2576,49 @@ class _ResizeHandle extends StatelessWidget {
 }
 
 enum _EditStage { none, menu, reposition, rearrange, text }
+
+/// Adds one empty cell under a vertical stack.
+///
+/// Height matches the Save to Gallery button.
+class _VerticalAddButton extends StatelessWidget {
+  const _VerticalAddButton({
+    required this.enabled,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool enabled;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: enabled ? onPressed : null,
+        style: AppTheme.primaryPill(
+          backgroundColor: enabled
+              ? kAccentBlue
+              : kAccentBlue.withValues(alpha: 0.4),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.add_circle_outline, color: kWhite, size: 24),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: AppText.style(
+                color: kWhite,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

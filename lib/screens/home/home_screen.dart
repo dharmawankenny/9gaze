@@ -249,6 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             controller: _searchController,
                             onChanged: _handleSearchChanged,
                           ),
+                          const SizedBox(height: 16),
                         ],
                         Expanded(
                           child: GazeListView(
@@ -260,6 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             onDelete: (gaze) => _repo.delete(gaze.id),
                           ),
                         ),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),

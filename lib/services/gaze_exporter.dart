@@ -78,17 +78,19 @@ class GazeExporter {
         overlays: overlays,
         locale: locale,
         referenceFrameWidth: referenceFrameWidth,
+        exportId: filename,
       );
 
       Uint8List? primaryStripBytes;
       String? primaryFilename;
       if (gaze.isDoublePrimary && gaze.layout != GazeLayout.vertical) {
+        primaryFilename =
+            '9gaze_${normalizedName}_${shortId}_${timeTag}_primary.jpg';
         primaryStripBytes = await _renderPrimaryStripOnly(
           gaze: gaze,
           slots: slots,
+          exportId: primaryFilename,
         );
-        primaryFilename =
-            '9gaze_${normalizedName}_${shortId}_${timeTag}_primary.jpg';
       }
 
       // Gal.putImageBytes appends `.jpg`; [name] must omit extension.
@@ -172,7 +174,10 @@ class GazeExporter {
       final rawBytes = byteData.buffer.asUint8List();
       uiImage.dispose();
 
-      final encoded = await compute(_encodeJpeg, (rawBytes, canvasW, canvasH));
+      final encoded = await compute(
+        _encodeJpeg,
+        (rawBytes, canvasW, canvasH, filename),
+      );
       await Gal.putImageBytes(
         encoded,
         name: _galImageBaseName(filename),
@@ -214,6 +219,7 @@ class GazeExporter {
     required Gaze gaze,
     required List<GazeSlot> slots,
     required List<GazeTextOverlay> overlays,
+    required String exportId,
     Locale? locale,
     double? referenceFrameWidth,
   }) async {
@@ -224,6 +230,7 @@ class GazeExporter {
         overlays: overlays,
         locale: locale,
         referenceFrameWidth: referenceFrameWidth,
+        exportId: exportId,
       );
     }
 
@@ -323,7 +330,10 @@ class GazeExporter {
     // dart:ui does not support direct JPEG export, so we convert
     // the raw RGBA buffer via the image package.
     final rawBytes = byteData.buffer.asUint8List();
-    final encoded = await compute(_encodeJpeg, (rawBytes, canvasW, canvasH));
+    final encoded = await compute(
+      _encodeJpeg,
+      (rawBytes, canvasW, canvasH, exportId),
+    );
     return encoded;
   }
 
@@ -332,6 +342,7 @@ class GazeExporter {
     required Gaze gaze,
     required List<GazeSlot> slots,
     required List<GazeTextOverlay> overlays,
+    required String exportId,
     Locale? locale,
     double? referenceFrameWidth,
   }) async {
@@ -389,6 +400,7 @@ class GazeExporter {
       byteData.buffer.asUint8List(),
       canvasW,
       canvasH,
+      exportId,
     ));
   }
 
@@ -401,6 +413,7 @@ class GazeExporter {
   static Future<Uint8List> _renderPrimaryStripOnly({
     required Gaze gaze,
     required List<GazeSlot> slots,
+    required String exportId,
   }) async {
     final canvasW = kExportGridPx;
     // Two stacked 2:1 halves: standard ⇒ square canvas; compact ⇒ 2:1 canvas.
@@ -443,7 +456,7 @@ class GazeExporter {
     }
     final rawBytes = byteData.buffer.asUint8List();
     uiImage.dispose();
-    return compute(_encodeJpeg, (rawBytes, canvasW, canvasH));
+    return compute(_encodeJpeg, (rawBytes, canvasW, canvasH, exportId));
   }
 
   /// Draws a single slot's image (or a black placeholder) into
@@ -628,8 +641,14 @@ class GazeExporter {
 ///
 /// Runs in a separate isolate via [compute] to avoid blocking the
 /// main thread during the JPEG compression step.
-Uint8List _encodeJpeg((Uint8List rawRgba, int width, int height) args) {
-  final (rawRgba, width, height) = args;
+///
+/// [exportId] is stamped into the file. A second press of export
+/// would otherwise write the same JPEG, and the gallery keeps one
+/// photo when the bytes match.
+Uint8List _encodeJpeg(
+  (Uint8List rawRgba, int width, int height, String exportId) args,
+) {
+  final (rawRgba, width, height, exportId) = args;
   final image = img.Image.fromBytes(
     width: width,
     height: height,
@@ -637,7 +656,40 @@ Uint8List _encodeJpeg((Uint8List rawRgba, int width, int height) args) {
     format: img.Format.uint8,
     numChannels: 4,
   );
+  _stampExportIdentity(image, exportId);
   return Uint8List.fromList(img.encodeJpg(image, quality: 100));
+}
+
+/// Makes [image] unique to [exportId] without a visible change.
+///
+/// The id is stored in EXIF, and a few edge pixels shift by a
+/// few levels so the compressed image itself cannot match a
+/// previous export of the same collage.
+void _stampExportIdentity(img.Image image, String exportId) {
+  final now = DateTime.now();
+  final stamp = '${now.year.toString().padLeft(4, '0')}:'
+      '${now.month.toString().padLeft(2, '0')}:'
+      '${now.day.toString().padLeft(2, '0')} '
+      '${now.hour.toString().padLeft(2, '0')}:'
+      '${now.minute.toString().padLeft(2, '0')}:'
+      '${now.second.toString().padLeft(2, '0')}';
+  final ifd = image.exif.imageIfd;
+  ifd['DateTime'] = stamp;
+  ifd['DateTimeOriginal'] = stamp;
+  ifd.imageDescription = exportId;
+  ifd.userComment = exportId;
+
+  if (image.width == 0 || image.height == 0 || exportId.isEmpty) {
+    return;
+  }
+  final codes = exportId.codeUnits;
+  final n = image.width < 16 ? image.width : 16;
+  final y = image.height - 1;
+  for (var i = 0; i < n; i++) {
+    final pixel = image.getPixel(image.width - 1 - i, y);
+    final delta = (codes[i % codes.length] % 8) + 1;
+    pixel.b = (pixel.b.toInt() + delta) & 0xFF;
+  }
 }
 
 // ── Result type ─────────────────────────────────────────────────

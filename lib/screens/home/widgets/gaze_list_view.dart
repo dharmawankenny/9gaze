@@ -67,7 +67,7 @@ class GazeListView extends StatelessWidget {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: EdgeInsets.zero,
       itemCount: gazes.length,
       itemBuilder: (context, index) {
         final gaze = gazes[index];

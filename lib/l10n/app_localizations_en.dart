@@ -532,8 +532,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verticalRemoveMessage => 'The bottom photo will be deleted.';
 
   @override
+  String get verticalAddSlot => 'Add Slot';
+
+  @override
+  String get verticalDeleteSlotTitle => 'Delete this slot?';
+
+  @override
+  String get verticalDeleteSlotMessage =>
+      'This slot will be removed from the stack.';
+
+  @override
   String stackSlotLabel(Object index) {
-    return 'Photo $index';
+    return 'Slot $index';
   }
 
   @override

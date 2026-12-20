@@ -533,8 +533,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get verticalRemoveMessage => 'Foto paling bawah akan dihapus.';
 
   @override
+  String get verticalAddSlot => 'Tambah Slot';
+
+  @override
+  String get verticalDeleteSlotTitle => 'Hapus slot ini?';
+
+  @override
+  String get verticalDeleteSlotMessage =>
+      'Slot ini akan dihilangkan dari tumpukan.';
+
+  @override
   String stackSlotLabel(Object index) {
-    return 'Foto $index';
+    return 'Slot $index';
   }
 
   @override

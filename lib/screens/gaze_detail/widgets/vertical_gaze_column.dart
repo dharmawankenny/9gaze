@@ -4,7 +4,8 @@
 // Tap an empty cell to import one or more photos. Tap a filled
 // cell to open the slot editor. Rearrange mode drags photos
 // between cells, including empty ones, and Save writes the
-// order. Reposition mode pinches the source photo.
+// order. Reposition mode pinches the source photo. With three
+// or more cells, a left swipe asks before deleting that cell.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -47,6 +48,8 @@ class VerticalGazeColumn extends StatefulWidget {
     this.onUndoRearrangeBound,
     this.onRedoRearrangeBound,
     this.onRearrangeUndoRedoChanged,
+    this.onDeleteSlot,
+    this.actionsEnabled = true,
     this.overlayBuilder,
   });
 
@@ -65,6 +68,13 @@ class VerticalGazeColumn extends StatefulWidget {
   final void Function(VoidCallback fn)? onUndoRearrangeBound;
   final void Function(VoidCallback fn)? onRedoRearrangeBound;
   final void Function(bool canUndo, bool canRedo)? onRearrangeUndoRedoChanged;
+
+  /// Removes the cell at this index after the swipe is confirmed.
+  final void Function(int index)? onDeleteSlot;
+
+  /// False while a slot is being added or removed, so a second
+  /// swipe cannot start on a stale index.
+  final bool actionsEnabled;
   final Widget Function(double width, double height)? overlayBuilder;
 
   @override
@@ -84,9 +94,18 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
   final UndoRedoStack<Map<SlotKey, GazeSlot?>> _rearrangeHistory =
       UndoRedoStack();
 
+  /// Stable identity for each visible cell, so a dismissed row
+  /// is not reused when the cells below it shift up.
+  final List<int> _slotTokens = [];
+  int _tokenSeq = 0;
+
+  /// Compacted slot map shown while a delete is still writing.
+  Map<String, GazeSlot?>? _optimisticMap;
+
   @override
   void initState() {
     super.initState();
+    _resetTokens(_count);
     _stream = _slotsRepo.watchAllForGaze(widget.gazeId);
     widget.onCommitRepositionBound?.call(_commitReposition);
     _bindRearrange();
@@ -98,6 +117,10 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     if (oldWidget.gazeId != widget.gazeId) {
       _stream = _slotsRepo.watchAllForGaze(widget.gazeId);
       _pendingSlotMap = null;
+      _optimisticMap = null;
+      _resetTokens(_count);
+    } else {
+      _syncTokens(oldWidget.verticalCount);
     }
     widget.onCommitRepositionBound?.call(_commitReposition);
     _bindRearrange();
@@ -129,6 +152,96 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
 
   int get _count =>
       widget.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
+
+  /// Gives [count] cells fresh identities.
+  void _resetTokens(int count) {
+    _slotTokens
+      ..clear()
+      ..addAll([for (var i = 0; i < count; i++) _tokenSeq++]);
+  }
+
+  /// Grows the token list when a cell is added.
+  ///
+  /// A delete shortens the list locally before [verticalCount]
+  /// catches up. That shorter list is left alone until the new
+  /// count arrives, then the optimistic map is dropped.
+  void _syncTokens(int previousCount) {
+    final next = _count;
+    final previous = previousCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
+    if (next == previous && _optimisticMap == null) return;
+    if (_optimisticMap != null) {
+      if (next == _slotTokens.length) _optimisticMap = null;
+      return;
+    }
+    if (next > _slotTokens.length) {
+      while (_slotTokens.length < next) {
+        _slotTokens.add(_tokenSeq++);
+      }
+      return;
+    }
+    if (next < _slotTokens.length) _resetTokens(next);
+  }
+
+  /// Asks before a swiped slot is removed.
+  ///
+  /// Returns true only when the user confirms. Cancel snaps the
+  /// slot back, matching the home-list rows.
+  Future<bool> _confirmDeleteSlot() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kGlassSheet,
+        shape: AppTheme.dialogShape(),
+        title: Text(
+          l10n.verticalDeleteSlotTitle,
+          style: AppText.style(color: kWhite, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          l10n.verticalDeleteSlotMessage,
+          style: AppText.style(color: kWhite.withValues(alpha: 0.7)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              l10n.cancel,
+              style: AppText.style(color: kWhite.withValues(alpha: 0.5)),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.delete,
+              style: AppText.style(color: kError, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  /// Hides [index] immediately and tells the parent to persist it.
+  ///
+  /// Cells under the removed one move up in the optimistic map so
+  /// the stack does not flash the deleted photo while writing.
+  void _applyOptimisticDelete(int index, Map<String, GazeSlot?> raw) {
+    final next = <String, GazeSlot?>{};
+    var dest = 0;
+    for (var i = 0; i < _count; i++) {
+      if (i == index) continue;
+      next[verticalSlotAt(dest).name] = raw[verticalSlotAt(i).name];
+      dest++;
+    }
+    setState(() {
+      if (index >= 0 && index < _slotTokens.length) {
+        _slotTokens.removeAt(index);
+      }
+      _optimisticMap = next;
+    });
+    widget.onDeleteSlot?.call(index);
+  }
 
   /// Empty cells from [from] downward, then wrapping to the top.
   List<SlotKey> _emptyFrom(SlotKey from, Map<String, GazeSlot?> slotMap) {
@@ -372,21 +485,33 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
                     entry.key.name: entry.value,
                 }
               : dbSlotMap;
+          final viewMap = _optimisticMap ?? slotMap;
+          final displayCount = _slotTokens.length;
           return LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final cellH = width / 2;
-              final height = cellH * _count;
+              final height = cellH * displayCount;
               final column = Column(
                 children: [
-                  for (var i = 0; i < _count; i++)
+                  for (var i = 0; i < displayCount; i++)
                     _cell(
                       context,
                       l10n,
                       verticalSlotAt(i),
-                      slotMap,
+                      viewMap,
                       width,
                       cellH,
+                      index: i,
+                      token: _slotTokens[i],
+                      canSwipe:
+                          widget.actionsEnabled &&
+                          widget.onDeleteSlot != null &&
+                          displayCount > kVerticalSlotMin &&
+                          _optimisticMap == null &&
+                          !widget.isEditMode &&
+                          !widget.isRepositionMode &&
+                          widget.isCellTapEnabled,
                     ),
                 ],
               );
@@ -416,8 +541,11 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
     SlotKey key,
     Map<String, GazeSlot?> slotMap,
     double width,
-    double height,
-  ) {
+    double height, {
+    required int index,
+    required int token,
+    required bool canSwipe,
+  }) {
     final slot = slotMap[key.name];
     final label = slotKeyLocalizedLabel(l10n, key);
     final picking = _picking.contains(key);
@@ -521,8 +649,8 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
       );
     }
 
-    return GestureDetector(
-      onTap: !widget.isCellTapEnabled
+    final cell = GestureDetector(
+      onTap: !widget.isCellTapEnabled || _optimisticMap != null
           ? null
           : () {
               if (slot == null) {
@@ -532,6 +660,21 @@ class _VerticalGazeColumnState extends State<VerticalGazeColumn> {
               }
             },
       child: frameCell(),
+    );
+    if (!canSwipe) return cell;
+
+    return Dismissible(
+      key: ValueKey<int>(token),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => _confirmDeleteSlot(),
+      onDismissed: (_) => _applyOptimisticDelete(index, slotMap),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        color: kErrorContainer,
+        child: const Icon(Icons.delete_outline, color: Colors.white, size: 28),
+      ),
+      child: cell,
     );
   }
 }

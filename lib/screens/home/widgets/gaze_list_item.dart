@@ -144,7 +144,14 @@ class GazeListItem extends StatelessWidget {
                             : (gaze.isCompact ? 48 : 96),
                         margin: const EdgeInsets.only(right: 16),
                         decoration: BoxDecoration(
-                          color: kSurfaceHighest,
+                          // Gaze-detail empty slots paint kDarkBlue at
+                          // 50% over the black canvas. Flatten that
+                          // here so the card behind this tile does not
+                          // tint it.
+                          color: Color.alphaBlend(
+                            kDarkBlue.withValues(alpha: 0.5),
+                            kBlack,
+                          ),
                           borderRadius: BorderRadius.circular(kRadiusLg),
                           border: Border.all(color: kRim),
                         ),

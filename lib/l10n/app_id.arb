@@ -166,7 +166,10 @@
   "verticalCountLabel": "Foto dalam tumpukan",
   "verticalRemoveTitle": "Hapus foto terakhir?",
   "verticalRemoveMessage": "Foto paling bawah akan dihapus.",
-  "stackSlotLabel": "Foto {index}",
+  "verticalAddSlot": "Tambah Slot",
+  "verticalDeleteSlotTitle": "Hapus slot ini?",
+  "verticalDeleteSlotMessage": "Slot ini akan dihilangkan dari tumpukan.",
+  "stackSlotLabel": "Slot {index}",
   "@stackSlotLabel": {
     "placeholders": {
       "index": {}

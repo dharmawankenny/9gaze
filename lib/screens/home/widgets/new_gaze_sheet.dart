@@ -9,7 +9,6 @@ import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
 import 'package:kensa_9gaze/models/gaze_layout.dart';
-import 'package:kensa_9gaze/models/slot_key.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/gaze_detail_screen.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_controller.dart';
@@ -45,9 +44,6 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
 
   /// Layout chosen for the new gaze. The tour stays on the 3×3 grid.
   String _layout = GazeLayout.grid3x3;
-
-  /// Stack length when [_layout] is vertical.
-  int _verticalCount = kVerticalSlotMin;
 
   OnboardingController? _onboarding;
 
@@ -140,7 +136,6 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
       name,
       notes: notes.isEmpty ? null : notes,
       layout: touring ? GazeLayout.grid3x3 : _layout,
-      verticalCount: _verticalCount,
     );
     final newGaze = await _repo.getById(newId);
 
@@ -310,41 +305,6 @@ class _NewGazeSheetState extends State<NewGazeSheet> {
                 ],
               ),
             ),
-            if (_layout == GazeLayout.vertical) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.verticalCountLabel,
-                      style: AppText.style(color: kWhite, fontSize: 14),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.verticalRemoveTitle,
-                    onPressed: _submitted || _verticalCount <= kVerticalSlotMin
-                        ? null
-                        : () => setState(() => _verticalCount--),
-                    icon: const Icon(Icons.remove, color: kWhite),
-                  ),
-                  Text(
-                    '$_verticalCount',
-                    style: AppText.style(
-                      color: kWhite,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.verticalCountLabel,
-                    onPressed: _submitted || _verticalCount >= kVerticalSlotMax
-                        ? null
-                        : () => setState(() => _verticalCount++),
-                    icon: const Icon(Icons.add, color: kWhite),
-                  ),
-                ],
-              ),
-            ],
             const SizedBox(height: 12),
 
             // ── Submit button ────────────────────────────────────
