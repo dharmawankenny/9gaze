@@ -173,8 +173,9 @@ class _SlotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final fw = size.width;
     final fh = size.height;
-    // Use the decoded bitmap size. targetWidth downscales uniformly,
-    // and normalised anchors stay correct in that smaller space.
+    // Import bakes EXIF, so this bitmap shares the upright space
+    // the stored norms were computed in. targetWidth downscales
+    // uniformly, and those anchors stay correct.
     final sw = image.width.toDouble();
     final sh = image.height.toDouble();
 

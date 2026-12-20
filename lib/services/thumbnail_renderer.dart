@@ -3,7 +3,8 @@
 // The crop matches GazeSlotImage: eye span fills the frame, then
 // the stored pan, zoom, and rotation are applied. Decode and encode
 // run in a worker isolate via the image package, so the UI isolate
-// never touches the camera JPEG.
+// never touches the camera JPEG. Slot files are already upright,
+// so this decode does not apply EXIF orientation.
 //
 // Sizing contract:
 //   300 x 300 px — export crop.
@@ -112,6 +113,7 @@ Future<Uint8List> renderThumbJpeg({
 /// Isolate entry: decode, crop at 300 px, then scale down.
 ThumbSet _encodeThumbSet((Uint8List, SlotTransformParams) args) {
   final (bytes, params) = args;
+  // Import already baked EXIF, so pixels match the stored norms.
   final decoded = img.decodeImage(bytes);
   if (decoded == null) {
     throw StateError('Failed to decode the slot image.');

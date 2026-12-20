@@ -1,10 +1,10 @@
 // Face detection and auto-fit computation for gaze slot images.
 //
 // Uses Google ML Kit Face Detection with contour detection to
-// locate the outer-edge boundaries of both eyes. The leftmost
-// point of the left-eye contour and the rightmost point of the
-// right-eye contour define the "eye span", which is scaled to
-// exactly fill the slot frame width on auto-fit.
+// locate the outer edges of both eyes. Endpoints are ordered by
+// image X: the minimum-X point is the left end of the eye span
+// and the maximum-X point is the right end. Auto-fit scales that
+// span to fill the slot frame width.
 //
 // All public APIs accept / return normalised coordinates (0–1
 // relative to image or frame dimensions) so the results are valid
@@ -18,13 +18,13 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
 // ── Value types ─────────────────────────────────────────────────
 
-/// Normalised (0–1) eye boundary positions within the source image.
+/// Normalised (0–1) eye-span endpoints in the source image.
 ///
-/// [leftX] / [leftY] are the outermost (minimum-X) point of the
-/// left-eye contour; [rightX] / [rightY] are the outermost
-/// (maximum-X) point of the right-eye contour.
-/// Using contour extremes — not landmark centres — ensures the
-/// auto-fit span matches the visible edge-to-edge eye width.
+/// [leftX] / [leftY] are the minimum-X end of the span.
+/// [rightX] / [rightY] are the maximum-X end. Contour extremes
+/// are used when present so the span matches the visible
+/// edge-to-edge eye width. Image-X order keeps the span from
+/// flipping on an unmirrored photo.
 @immutable
 class EyeLandmarks {
   const EyeLandmarks({
@@ -34,16 +34,16 @@ class EyeLandmarks {
     required this.rightY,
   });
 
-  /// Normalised X of the leftmost point of the left-eye contour.
+  /// Normalised X of the minimum-X eye-span endpoint.
   final double leftX;
 
-  /// Normalised Y of the leftmost point of the left-eye contour.
+  /// Normalised Y of the minimum-X eye-span endpoint.
   final double leftY;
 
-  /// Normalised X of the rightmost point of the right-eye contour.
+  /// Normalised X of the maximum-X eye-span endpoint.
   final double rightX;
 
-  /// Normalised Y of the rightmost point of the right-eye contour.
+  /// Normalised Y of the maximum-X eye-span endpoint.
   final double rightY;
 }
 
@@ -63,10 +63,18 @@ class AutoFit {
     required this.rotation,
   });
 
-  /// Normalised horizontal centre within the slot frame (0–1).
+  /// Eye-midpoint X in normalised source coordinates (0–1).
+  ///
+  /// [GazeSlotImage] maps this through the decoded width
+  /// (`anchorX = translateX * width`) and centres that pixel
+  /// in the frame.
   final double translateX;
 
-  /// Normalised vertical centre within the slot frame (0–1).
+  /// Eye-midpoint Y in normalised source coordinates (0–1).
+  ///
+  /// [GazeSlotImage] maps this through the decoded height
+  /// (`anchorY = translateY * height`) and centres that pixel
+  /// in the frame.
   final double translateY;
 
   /// Scale multiplier relative to the auto-fit base scale. Always
@@ -146,10 +154,10 @@ class FaceAligner {
   /// (bounding-box area, then inter-eye span) so group photos anchor
   /// on the dominant subject instead of an arbitrary first detection.
   ///
-  /// Uses eye contours (full point arrays) to find the true outer
-  /// edges: leftmost point of left-eye contour → [EyeLandmarks.leftX],
-  /// rightmost point of right-eye contour → [EyeLandmarks.rightX].
-  /// Falls back to landmark centres when contours are unavailable.
+  /// Uses eye contours to find the outer edges, then orders those
+  /// points by image X. The smaller X is [EyeLandmarks.leftX] and
+  /// the larger X is [EyeLandmarks.rightX]. Falls back to landmark
+  /// centres when contours are unavailable.
   /// Returns null when no face or no eye data is detected.
   static Future<EyeLandmarks?> detectEyes(
     String imagePath, {
@@ -196,6 +204,10 @@ class FaceAligner {
 
   /// Extracts [EyeLandmarks] for a single [Face] when both eyes are
   /// available (contour extremes preferred, else landmark centres).
+  ///
+  /// Endpoints are ordered by image X. ML Kit's left and right
+  /// labels follow the subject, which can swap the span on an
+  /// unmirrored photo.
   static EyeLandmarks? _eyesFromFace(Face face, double w, double h) {
     final leftContour = face.contours[FaceContourType.leftEye];
     final rightContour = face.contours[FaceContourType.rightEye];
@@ -204,34 +216,57 @@ class FaceAligner {
         leftContour.points.isNotEmpty &&
         rightContour != null &&
         rightContour.points.isNotEmpty) {
-      // Left eye outer boundary = minimum X in left-eye contour.
       final leftOuterPt = leftContour.points.reduce(
         (a, b) => a.x < b.x ? a : b,
       );
-      // Right eye outer boundary = maximum X in right-eye contour.
       final rightOuterPt = rightContour.points.reduce(
         (a, b) => a.x > b.x ? a : b,
       );
+      final ordered = _orderByImageX(
+        ax: leftOuterPt.x.toDouble(),
+        ay: leftOuterPt.y.toDouble(),
+        bx: rightOuterPt.x.toDouble(),
+        by: rightOuterPt.y.toDouble(),
+      );
 
       return EyeLandmarks(
-        leftX: leftOuterPt.x / w,
-        leftY: leftOuterPt.y / h,
-        rightX: rightOuterPt.x / w,
-        rightY: rightOuterPt.y / h,
+        leftX: ordered.leftX / w,
+        leftY: ordered.leftY / h,
+        rightX: ordered.rightX / w,
+        rightY: ordered.rightY / h,
       );
     }
 
-    // Fallback: use landmark centres when contours absent.
     final leftLm = face.landmarks[FaceLandmarkType.leftEye];
     final rightLm = face.landmarks[FaceLandmarkType.rightEye];
     if (leftLm == null || rightLm == null) return null;
 
-    return EyeLandmarks(
-      leftX: leftLm.position.x / w,
-      leftY: leftLm.position.y / h,
-      rightX: rightLm.position.x / w,
-      rightY: rightLm.position.y / h,
+    final ordered = _orderByImageX(
+      ax: leftLm.position.x.toDouble(),
+      ay: leftLm.position.y.toDouble(),
+      bx: rightLm.position.x.toDouble(),
+      by: rightLm.position.y.toDouble(),
     );
+    return EyeLandmarks(
+      leftX: ordered.leftX / w,
+      leftY: ordered.leftY / h,
+      rightX: ordered.rightX / w,
+      rightY: ordered.rightY / h,
+    );
+  }
+
+  /// Orders two points so the smaller image X is the left end.
+  static ({double leftX, double leftY, double rightX, double rightY})
+  _orderByImageX({
+    required double ax,
+    required double ay,
+    required double bx,
+    required double by,
+  }) {
+    if (ax <= bx) {
+      return (leftX: ax, leftY: ay, rightX: bx, rightY: by);
+    }
+    return (leftX: bx, leftY: by, rightX: ax, rightY: ay);
   }
 
   // ── Auto-fit computation ─────────────────────────────────────
@@ -240,16 +275,12 @@ class FaceAligner {
   /// source image so the inter-eye span fills the slot frame width
   /// and the eye midpoint is centred vertically.
   ///
-  /// [sourceWidth] / [sourceHeight] are the pixel dimensions of the
-  /// source image. [slotAspectRatio] is `width / height` of the
-  /// target slot frame (1.0 for square, 2.0 for compact 2:1).
-  ///
-  /// The returned [AutoFit.scale] is always exactly 1.0 — meaning
+  /// [sourceWidth] and [sourceHeight] are the upright pixel size of
+  /// the baked slot file. [AutoFit.scale] is always 1.0, meaning
   /// "apply the base scale derived from the eye span at render
-  /// time". The [translateX] / [translateY] express where the
-  /// image's eye midpoint should sit within the frame (0.5 = centre,
-  /// which is always the recommendation here; the user can nudge
-  /// it later in the editor).
+  /// time". [translateX] and [translateY] are the eye midpoint in
+  /// normalised source coordinates. [GazeSlotImage] uses them as
+  /// the pan anchor inside the photo.
   static AutoFit computeAutoFit({
     required EyeLandmarks eyes,
     required int sourceWidth,
@@ -266,15 +297,8 @@ class FaceAligner {
     final dy = (eyes.rightY - eyes.leftY) * sourceHeight;
     final rotation = -math.atan2(dy, dx);
 
-    // We want the eye midpoint at the frame centre and the user can
-    // pan from there. encode midpoint as frame-normalised centre
-    // (always 0.5, 0.5 for auto-fit) — the actual base-scale +
-    // midpoint centering maths happen in GazeSlotImage at render
-    // time using eyeLeft*/eyeRight* + sourceWidth/Height stored on
-    // the slot row.
-    //
-    // Storing (0.5, 0.5) + scale=1.0 means "exactly the recommended
-    // position". All user edits in the editor are deltas from this.
+    // Store the eye midpoint as the source anchor. GazeSlotImage
+    // centres that point in the frame at render time.
     return AutoFit(
       translateX: midX,
       translateY: midY,
@@ -285,8 +309,11 @@ class FaceAligner {
 
   // ── Internal helpers ─────────────────────────────────────────
 
-  /// Reads the pixel dimensions of an image file using dart:io
-  /// without fully decoding it. Falls back to null on error.
+  /// Reads JPEG SOF or PNG IHDR size. Falls back to null on error.
+  ///
+  /// Those headers ignore EXIF. Slot files are baked upright on
+  /// import, so this size matches the space ML Kit used for the
+  /// landmarks.
   static Future<({double width, double height})?> _readImageSize(
     String path,
   ) async {
