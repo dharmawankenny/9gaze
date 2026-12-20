@@ -27,5 +27,16 @@ String slotKeyLocalizedLabel(AppLocalizations l10n, SlotKey slotKey) {
       return l10n.slotBottomRight;
     case SlotKey.primarySecondary:
       return l10n.slotCenter2;
+    case SlotKey.stack_0 ||
+        SlotKey.stack_1 ||
+        SlotKey.stack_2 ||
+        SlotKey.stack_3 ||
+        SlotKey.stack_4 ||
+        SlotKey.stack_5 ||
+        SlotKey.stack_6 ||
+        SlotKey.stack_7 ||
+        SlotKey.stack_8 ||
+        SlotKey.stack_9:
+      return l10n.stackSlotLabel((verticalSlotIndex(slotKey) ?? 0) + 1);
   }
 }

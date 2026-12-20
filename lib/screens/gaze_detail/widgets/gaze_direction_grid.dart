@@ -19,7 +19,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
@@ -575,7 +574,11 @@ class _GazeDirectionGridState extends State<GazeDirectionGrid> {
       final file = picked[i];
 
       try {
-        await _processOneSlot(key: key, sourcePath: file.path);
+        await _processOneSlot(
+          key: key,
+          sourcePath: file.path,
+          fastDetect: picked.length > 1,
+        );
         filled.add(key);
       } catch (_) {
         // Individual slot failures are silent — the slot stays
@@ -626,6 +629,7 @@ class _GazeDirectionGridState extends State<GazeDirectionGrid> {
   Future<void> _processOneSlot({
     required SlotKey key,
     required String sourcePath,
+    bool fastDetect = false,
   }) async {
     final relPath = await ImageStorage.copySlotImage(
       sourcePath: sourcePath,
@@ -639,7 +643,7 @@ class _GazeDirectionGridState extends State<GazeDirectionGrid> {
     final srcW = dims?.$1 ?? 1080;
     final srcH = dims?.$2 ?? 1080;
 
-    final eyes = await FaceAligner.detectEyes(absPath);
+    final eyes = await FaceAligner.detectEyes(absPath, fast: fastDetect);
     final autoFit = eyes != null
         ? FaceAligner.computeAutoFit(
             eyes: eyes,
@@ -1063,42 +1067,47 @@ class _GazeDirectionGridState extends State<GazeDirectionGrid> {
         onTap: () {},
       );
     }
-    return _RepositionCell(
-      slot: slot,
-      size: size,
-      height: height,
-      patch:
-          _pendingRepositionById?[slot.id] ?? _repositionOriginalById?[slot.id],
-      onPatchChanged: (patch) {
-        final map = _pendingRepositionById;
-        final original = _repositionOriginalById?[slot.id];
-        if (map == null || original == null) return;
-        if (_samePatch(patch, original)) {
-          map.remove(slot.id);
-        } else {
-          map[slot.id] = patch;
-        }
-        widget.onPendingRepositionChanged?.call(
-          Map<int, SlotTransformPatch>.from(map),
-        );
-      },
-      onPatchGestureEnd: (startPatch, endPatch) {
-        if (_samePatch(startPatch, endPatch)) return;
-        final map = _pendingRepositionById;
-        final original = _repositionOriginalById?[slot.id];
-        if (map == null || original == null) return;
+    return RepaintBoundary(
+      child: _RepositionCell(
+        slot: slot,
+        size: size,
+        height: height,
+        patch:
+            _pendingRepositionById?[slot.id] ??
+            _repositionOriginalById?[slot.id],
+        onPatchChanged: (patch) {
+          final map = _pendingRepositionById;
+          final original = _repositionOriginalById?[slot.id];
+          if (map == null || original == null) return;
+          if (_samePatch(patch, original)) {
+            map.remove(slot.id);
+          } else {
+            map[slot.id] = patch;
+          }
+        },
+        onPatchGestureEnd: (startPatch, endPatch) {
+          final map = _pendingRepositionById;
+          if (map != null) {
+            widget.onPendingRepositionChanged?.call(
+              Map<int, SlotTransformPatch>.from(map),
+            );
+          }
+          if (_samePatch(startPatch, endPatch)) return;
+          final original = _repositionOriginalById?[slot.id];
+          if (map == null || original == null) return;
 
-        // History entry is added only once when gesture ends.
-        // Reconstruct the pre-gesture snapshot for this slot and push it.
-        final snapshotBefore = Map<int, SlotTransformPatch>.from(map);
-        if (_samePatch(startPatch, original)) {
-          snapshotBefore.remove(slot.id);
-        } else {
-          snapshotBefore[slot.id] = startPatch;
-        }
-        _repositionHistory.push(snapshotBefore);
-        _notifyUndoRedo();
-      },
+          // History entry is added only once when gesture ends.
+          // Reconstruct the pre-gesture snapshot for this slot and push it.
+          final snapshotBefore = Map<int, SlotTransformPatch>.from(map);
+          if (_samePatch(startPatch, original)) {
+            snapshotBefore.remove(slot.id);
+          } else {
+            snapshotBefore[slot.id] = startPatch;
+          }
+          _repositionHistory.push(snapshotBefore);
+          _notifyUndoRedo();
+        },
+      ),
     );
   }
 
@@ -1690,7 +1699,7 @@ class _EmptyCell extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 8,
                 color: kWhite.withValues(alpha: 0.25),
               ),
@@ -1698,7 +1707,7 @@ class _EmptyCell extends StatelessWidget {
             Text(
               AppLocalizations.of(context)!.tapToAdd,
               textAlign: TextAlign.center,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 7,
                 color: kWhite.withValues(alpha: 0.15),
               ),

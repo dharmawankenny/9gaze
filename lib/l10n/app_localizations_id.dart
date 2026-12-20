@@ -67,7 +67,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String lastEdited(Object date) {
-    return 'Terakhir diubah: $date';
+    return 'Terakhir diubah · $date';
   }
 
   @override
@@ -101,13 +101,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get exportedSuccessfully => 'Berhasil diekspor';
 
   @override
-  String get saveToGallery => 'Ekspor ke Galeri';
+  String get saveToGallery => 'Simpan ke Galeri';
 
   @override
-  String get compactMode => 'Mode pendek?';
+  String get compactMode => 'Mode Pendek';
 
   @override
-  String get dualPrimary => 'Dua tatapan tengah?';
+  String get dualPrimary => 'Dua Tatapan Tengah';
 
   @override
   String get update => 'Perbarui';
@@ -259,6 +259,13 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get onboardingCreateNotesBody =>
       'Catatan opsional untuk referensi Anda, misalnya label sesi atau tanggal.';
+
+  @override
+  String get onboardingCreateLayoutTitle => 'Tur ini memakai grid 3×3';
+
+  @override
+  String get onboardingCreateLayoutBody =>
+      'Anda juga bisa membuat tumpukan vertikal. Tutorial ini menunjukkan cara membuat grid 3×3.';
 
   @override
   String get onboardingCreateSubmitTitle => 'Buka grid Anda';
@@ -506,6 +513,39 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsBackupUnreadable => 'Cadangan tidak bisa dibaca.';
+
+  @override
+  String get layoutLabel => 'Tata letak';
+
+  @override
+  String get layoutGrid => 'Grid 3×3';
+
+  @override
+  String get layoutVertical => 'Tumpukan vertikal';
+
+  @override
+  String get verticalCountLabel => 'Foto dalam tumpukan';
+
+  @override
+  String get verticalRemoveTitle => 'Hapus foto terakhir?';
+
+  @override
+  String get verticalRemoveMessage => 'Foto paling bawah akan dihapus.';
+
+  @override
+  String get verticalAddSlot => 'Tambah Slot';
+
+  @override
+  String get verticalDeleteSlotTitle => 'Hapus slot ini?';
+
+  @override
+  String get verticalDeleteSlotMessage =>
+      'Slot ini akan dihilangkan dari tumpukan.';
+
+  @override
+  String stackSlotLabel(Object index) {
+    return 'Slot $index';
+  }
 
   @override
   String get onboardingHomeCreateReturningTitle => 'Jalankan tutorial lagi';

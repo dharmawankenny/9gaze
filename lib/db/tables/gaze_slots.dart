@@ -21,16 +21,17 @@ import 'package:kensa_9gaze/db/tables/gazes.dart';
 /// - [slotKey] string representation of the [SlotKey] enum value.
 /// - [imagePath] relative path under the app documents directory,
 ///   e.g. "gazes/12/primary_abc123.jpg".
-/// - [translateX], [translateY] normalised image-centre position
-///   within the slot frame (0–1 each axis). Default 0.5 = centred.
+/// - [translateX], [translateY] eye midpoint in normalised source
+///   coordinates (0–1). The painter centres that point in the
+///   frame. 0.5 is the image centre, used when no eyes are found.
 /// - [scale] user-applied multiplier on top of the auto-fit base
 ///   scale. 1.0 = exactly the ML-recommended fit.
 /// - [rotation] clockwise rotation in radians applied after scale.
 /// - [eyeLeftX], [eyeLeftY], [eyeRightX], [eyeRightY] ML-detected
 ///   eye landmark positions, normalised to source image size (0–1).
 ///   Nullable when ML detection produced no result.
-/// - [sourceWidth], [sourceHeight] pixel dimensions of the copied
-///   source image; used to recompute the base scale at render time.
+/// - [sourceWidth], [sourceHeight] upright pixel size of the copied
+///   source image, after EXIF orientation is baked in.
 /// - [createdAt], [updatedAt] timestamps.
 class GazeSlots extends Table {
   IntColumn get id => integer().autoIncrement()();

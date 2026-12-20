@@ -6,9 +6,11 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
 import 'package:kensa_9gaze/main.dart';
+import 'package:kensa_9gaze/repositories/gaze_slots_repository.dart';
 import 'package:kensa_9gaze/repositories/gazes_repository.dart';
 import 'package:kensa_9gaze/screens/home/widgets/gaze_list_view.dart';
 import 'package:kensa_9gaze/screens/home/widgets/home_search_bar.dart';
@@ -38,7 +40,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _repo = GazesRepository(appDatabase);
+  final _slotsRepo = GazeSlotsRepository(appDatabase);
   late final Stream<List<Gaze>> _gazesStream;
+  late final Stream<List<GazeSlot>> _slotsStream;
   final _searchController = TextEditingController();
   String _query = '';
   bool _onboardingBootstrapDone = false;
@@ -48,9 +52,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _gazesStream = _repo.watchAll();
-    // Background one-time migration for legacy slots created before
-    // thumbnail support existed. Non-blocking and safe to rerun.
-    Future<void>.microtask(() => ThumbnailBackfill.runOnce(appDatabase));
+    _slotsStream = _slotsRepo.watchAll();
+    // After the first frame, so a large backfill does not hitch launch.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ThumbnailBackfill.runOnce(appDatabase);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       removeSplash();
       _bootstrapOnboarding();
@@ -157,10 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.black,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      sheetAnimationStyle: AppTheme.sheetMotion,
       builder: (_) => const NewGazeSheet(),
     );
   }
@@ -223,44 +228,57 @@ class _HomeScreenState extends State<HomeScreen> {
               });
             }
 
-            return Scaffold(
-              body: SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    const SizedBox(height: 16),
-                    HomeTopBar(onOpenSettings: _handleOpenSettings),
-                    if (hasEntries) ...[
-                      const SizedBox(height: 20),
-                      HomeSearchBar(
-                        controller: _searchController,
-                        onChanged: _handleSearchChanged,
-                      ),
-                    ],
-                    Expanded(
-                      child: GazeListView(
-                        gazes: filtered,
-                        isLoading: isLoading,
-                        hasError: snapshot.hasError,
-                        isFiltered: _query.isNotEmpty,
-                        onDelete: (gaze) => _repo.delete(gaze.id),
-                      ),
+            return StreamBuilder<List<GazeSlot>>(
+              stream: _slotsStream,
+              builder: (context, slotSnapshot) {
+                final slotsByGaze = <int, List<GazeSlot>>{};
+                for (final slot in slotSnapshot.data ?? const <GazeSlot>[]) {
+                  (slotsByGaze[slot.gazeId] ??= <GazeSlot>[]).add(slot);
+                }
+
+                return Scaffold(
+                  body: SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        HomeTopBar(onOpenSettings: _handleOpenSettings),
+                        if (hasEntries) ...[
+                          const SizedBox(height: 20),
+                          HomeSearchBar(
+                            controller: _searchController,
+                            onChanged: _handleSearchChanged,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        Expanded(
+                          child: GazeListView(
+                            gazes: filtered,
+                            slotsByGaze: slotsByGaze,
+                            isLoading: isLoading,
+                            hasError: snapshot.hasError,
+                            isFiltered: _query.isNotEmpty,
+                            onDelete: (gaze) => _repo.delete(gaze.id),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              bottomNavigationBar: OnboardingTarget(
-                step: OnboardingStep.homeCreateButton,
-                targetBorderRadius: BorderRadius.circular(50),
-                onTargetTap: () {
-                  onboarding.advance(step: OnboardingStep.createName);
-                  _openNewGazeSheet();
-                },
-                child: NewGazeButton(
-                  onPressed: _handleNewGaze,
-                  showFace: hasEntries,
-                ),
-              ),
+                  ),
+                  bottomNavigationBar: OnboardingTarget(
+                    step: OnboardingStep.homeCreateButton,
+                    targetBorderRadius: BorderRadius.circular(50),
+                    onTargetTap: () {
+                      onboarding.advance(step: OnboardingStep.createName);
+                      _openNewGazeSheet();
+                    },
+                    child: NewGazeButton(
+                      onPressed: _handleNewGaze,
+                      showFace: hasEntries,
+                    ),
+                  ),
+                );
+              },
             );
           },
         );

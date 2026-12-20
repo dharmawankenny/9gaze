@@ -69,6 +69,28 @@ class $GazesTable extends Gazes with TableInfo<$GazesTable, Gaze> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _layoutMeta = const VerificationMeta('layout');
+  @override
+  late final GeneratedColumn<String> layout = GeneratedColumn<String>(
+    'layout',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('grid3x3'),
+  );
+  static const VerificationMeta _verticalCountMeta = const VerificationMeta(
+    'verticalCount',
+  );
+  @override
+  late final GeneratedColumn<int> verticalCount = GeneratedColumn<int>(
+    'vertical_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -100,6 +122,8 @@ class $GazesTable extends Gazes with TableInfo<$GazesTable, Gaze> {
     notes,
     isCompact,
     isDoublePrimary,
+    layout,
+    verticalCount,
     createdAt,
     updatedAt,
   ];
@@ -147,6 +171,21 @@ class $GazesTable extends Gazes with TableInfo<$GazesTable, Gaze> {
         ),
       );
     }
+    if (data.containsKey('layout')) {
+      context.handle(
+        _layoutMeta,
+        layout.isAcceptableOrUnknown(data['layout']!, _layoutMeta),
+      );
+    }
+    if (data.containsKey('vertical_count')) {
+      context.handle(
+        _verticalCountMeta,
+        verticalCount.isAcceptableOrUnknown(
+          data['vertical_count']!,
+          _verticalCountMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -188,6 +227,14 @@ class $GazesTable extends Gazes with TableInfo<$GazesTable, Gaze> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_double_primary'],
       )!,
+      layout: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}layout'],
+      )!,
+      verticalCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vertical_count'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -211,6 +258,12 @@ class Gaze extends DataClass implements Insertable<Gaze> {
   final String? notes;
   final bool isCompact;
   final bool isDoublePrimary;
+
+  /// `grid3x3` or `vertical`. Chosen when the gaze is created.
+  final String layout;
+
+  /// How many half-square cells a vertical gaze shows (2–10).
+  final int verticalCount;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Gaze({
@@ -219,6 +272,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
     this.notes,
     required this.isCompact,
     required this.isDoublePrimary,
+    required this.layout,
+    required this.verticalCount,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -232,6 +287,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
     }
     map['is_compact'] = Variable<bool>(isCompact);
     map['is_double_primary'] = Variable<bool>(isDoublePrimary);
+    map['layout'] = Variable<String>(layout);
+    map['vertical_count'] = Variable<int>(verticalCount);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -246,6 +303,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
           : Value(notes),
       isCompact: Value(isCompact),
       isDoublePrimary: Value(isDoublePrimary),
+      layout: Value(layout),
+      verticalCount: Value(verticalCount),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -262,6 +321,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
       notes: serializer.fromJson<String?>(json['notes']),
       isCompact: serializer.fromJson<bool>(json['isCompact']),
       isDoublePrimary: serializer.fromJson<bool>(json['isDoublePrimary']),
+      layout: serializer.fromJson<String>(json['layout']),
+      verticalCount: serializer.fromJson<int>(json['verticalCount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -275,6 +336,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
       'notes': serializer.toJson<String?>(notes),
       'isCompact': serializer.toJson<bool>(isCompact),
       'isDoublePrimary': serializer.toJson<bool>(isDoublePrimary),
+      'layout': serializer.toJson<String>(layout),
+      'verticalCount': serializer.toJson<int>(verticalCount),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -286,6 +349,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
     Value<String?> notes = const Value.absent(),
     bool? isCompact,
     bool? isDoublePrimary,
+    String? layout,
+    int? verticalCount,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Gaze(
@@ -294,6 +359,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
     notes: notes.present ? notes.value : this.notes,
     isCompact: isCompact ?? this.isCompact,
     isDoublePrimary: isDoublePrimary ?? this.isDoublePrimary,
+    layout: layout ?? this.layout,
+    verticalCount: verticalCount ?? this.verticalCount,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -306,6 +373,10 @@ class Gaze extends DataClass implements Insertable<Gaze> {
       isDoublePrimary: data.isDoublePrimary.present
           ? data.isDoublePrimary.value
           : this.isDoublePrimary,
+      layout: data.layout.present ? data.layout.value : this.layout,
+      verticalCount: data.verticalCount.present
+          ? data.verticalCount.value
+          : this.verticalCount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -319,6 +390,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
           ..write('notes: $notes, ')
           ..write('isCompact: $isCompact, ')
           ..write('isDoublePrimary: $isDoublePrimary, ')
+          ..write('layout: $layout, ')
+          ..write('verticalCount: $verticalCount, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -332,6 +405,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
     notes,
     isCompact,
     isDoublePrimary,
+    layout,
+    verticalCount,
     createdAt,
     updatedAt,
   );
@@ -344,6 +419,8 @@ class Gaze extends DataClass implements Insertable<Gaze> {
           other.notes == this.notes &&
           other.isCompact == this.isCompact &&
           other.isDoublePrimary == this.isDoublePrimary &&
+          other.layout == this.layout &&
+          other.verticalCount == this.verticalCount &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -354,6 +431,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
   final Value<String?> notes;
   final Value<bool> isCompact;
   final Value<bool> isDoublePrimary;
+  final Value<String> layout;
+  final Value<int> verticalCount;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const GazesCompanion({
@@ -362,6 +441,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
     this.notes = const Value.absent(),
     this.isCompact = const Value.absent(),
     this.isDoublePrimary = const Value.absent(),
+    this.layout = const Value.absent(),
+    this.verticalCount = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -371,6 +452,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
     this.notes = const Value.absent(),
     this.isCompact = const Value.absent(),
     this.isDoublePrimary = const Value.absent(),
+    this.layout = const Value.absent(),
+    this.verticalCount = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : name = Value(name);
@@ -380,6 +463,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
     Expression<String>? notes,
     Expression<bool>? isCompact,
     Expression<bool>? isDoublePrimary,
+    Expression<String>? layout,
+    Expression<int>? verticalCount,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -389,6 +474,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
       if (notes != null) 'notes': notes,
       if (isCompact != null) 'is_compact': isCompact,
       if (isDoublePrimary != null) 'is_double_primary': isDoublePrimary,
+      if (layout != null) 'layout': layout,
+      if (verticalCount != null) 'vertical_count': verticalCount,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -400,6 +487,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
     Value<String?>? notes,
     Value<bool>? isCompact,
     Value<bool>? isDoublePrimary,
+    Value<String>? layout,
+    Value<int>? verticalCount,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -409,6 +498,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
       notes: notes ?? this.notes,
       isCompact: isCompact ?? this.isCompact,
       isDoublePrimary: isDoublePrimary ?? this.isDoublePrimary,
+      layout: layout ?? this.layout,
+      verticalCount: verticalCount ?? this.verticalCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -432,6 +523,12 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
     if (isDoublePrimary.present) {
       map['is_double_primary'] = Variable<bool>(isDoublePrimary.value);
     }
+    if (layout.present) {
+      map['layout'] = Variable<String>(layout.value);
+    }
+    if (verticalCount.present) {
+      map['vertical_count'] = Variable<int>(verticalCount.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -449,6 +546,8 @@ class GazesCompanion extends UpdateCompanion<Gaze> {
           ..write('notes: $notes, ')
           ..write('isCompact: $isCompact, ')
           ..write('isDoublePrimary: $isDoublePrimary, ')
+          ..write('layout: $layout, ')
+          ..write('verticalCount: $verticalCount, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2042,6 +2141,8 @@ typedef $$GazesTableCreateCompanionBuilder =
       Value<String?> notes,
       Value<bool> isCompact,
       Value<bool> isDoublePrimary,
+      Value<String> layout,
+      Value<int> verticalCount,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -2052,6 +2153,8 @@ typedef $$GazesTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<bool> isCompact,
       Value<bool> isDoublePrimary,
+      Value<String> layout,
+      Value<int> verticalCount,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -2129,6 +2232,16 @@ class $$GazesTableFilterComposer extends Composer<_$AppDatabase, $GazesTable> {
 
   ColumnFilters<bool> get isDoublePrimary => $composableBuilder(
     column: $table.isDoublePrimary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get layout => $composableBuilder(
+    column: $table.layout,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get verticalCount => $composableBuilder(
+    column: $table.verticalCount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2227,6 +2340,16 @@ class $$GazesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get layout => $composableBuilder(
+    column: $table.layout,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get verticalCount => $composableBuilder(
+    column: $table.verticalCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2261,6 +2384,14 @@ class $$GazesTableAnnotationComposer
 
   GeneratedColumn<bool> get isDoublePrimary => $composableBuilder(
     column: $table.isDoublePrimary,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get layout =>
+      $composableBuilder(column: $table.layout, builder: (column) => column);
+
+  GeneratedColumn<int> get verticalCount => $composableBuilder(
+    column: $table.verticalCount,
     builder: (column) => column,
   );
 
@@ -2357,6 +2488,8 @@ class $$GazesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isCompact = const Value.absent(),
                 Value<bool> isDoublePrimary = const Value.absent(),
+                Value<String> layout = const Value.absent(),
+                Value<int> verticalCount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => GazesCompanion(
@@ -2365,6 +2498,8 @@ class $$GazesTableTableManager
                 notes: notes,
                 isCompact: isCompact,
                 isDoublePrimary: isDoublePrimary,
+                layout: layout,
+                verticalCount: verticalCount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -2375,6 +2510,8 @@ class $$GazesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> isCompact = const Value.absent(),
                 Value<bool> isDoublePrimary = const Value.absent(),
+                Value<String> layout = const Value.absent(),
+                Value<int> verticalCount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => GazesCompanion.insert(
@@ -2383,6 +2520,8 @@ class $$GazesTableTableManager
                 notes: notes,
                 isCompact: isCompact,
                 isDoublePrimary: isDoublePrimary,
+                layout: layout,
+                verticalCount: verticalCount,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

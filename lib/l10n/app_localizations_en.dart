@@ -21,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gazeDetails => 'Gaze Details';
 
   @override
-  String get gazeDetail => 'Gaze Detail';
+  String get gazeDetail => 'Gaze Details';
 
   @override
   String get gazeDetailName => 'Gaze name';
@@ -52,7 +52,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No gaze yet, make one by clicking the blue button below';
 
   @override
-  String get deleteGazeTitle => 'Delete gaze?';
+  String get deleteGazeTitle => 'Delete Gaze?';
 
   @override
   String deleteGazeMessage(Object name) {
@@ -67,14 +67,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lastEdited(Object date) {
-    return 'Last edited: $date';
+    return 'Last edited · $date';
   }
 
   @override
   String get back => 'Back';
 
   @override
-  String get editGaze => 'Edit gaze';
+  String get editGaze => 'Edit Gaze';
 
   @override
   String get editReposition => 'Edit Position';
@@ -101,13 +101,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportedSuccessfully => 'Exported successfully';
 
   @override
-  String get saveToGallery => 'Export to Gallery';
+  String get saveToGallery => 'Save to Gallery';
 
   @override
-  String get compactMode => 'Compact Mode?';
+  String get compactMode => 'Compact Mode';
 
   @override
-  String get dualPrimary => 'Dual Primary?';
+  String get dualPrimary => 'Dual Primary';
 
   @override
   String get update => 'Update';
@@ -259,6 +259,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingCreateNotesBody =>
       'Optional notes for your own reference, such as a session label or date.';
+
+  @override
+  String get onboardingCreateLayoutTitle => 'This tour uses a 3×3 grid';
+
+  @override
+  String get onboardingCreateLayoutBody =>
+      'You can also make a vertical stack. This tutorial shows how to build the 3×3 grid.';
 
   @override
   String get onboardingCreateSubmitTitle => 'Open your grid';
@@ -430,7 +437,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get restartTutorial => 'Restart tutorial';
+  String get restartTutorial => 'Restart Tutorial';
 
   @override
   String get aboutApp => 'About App';
@@ -488,7 +495,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This import replaces every gaze, photo, and thumbnail on this device. It cannot be undone.';
 
   @override
-  String get settingsImportConfirmAction => 'Replace data';
+  String get settingsImportConfirmAction => 'Replace Data';
 
   @override
   String get settingsExportSuccess => 'Backup saved.';
@@ -505,6 +512,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsBackupUnreadable => 'The backup could not be read.';
+
+  @override
+  String get layoutLabel => 'Layout';
+
+  @override
+  String get layoutGrid => '3×3 Grid';
+
+  @override
+  String get layoutVertical => 'Vertical Stack';
+
+  @override
+  String get verticalCountLabel => 'Photos in the stack';
+
+  @override
+  String get verticalRemoveTitle => 'Remove the last photo?';
+
+  @override
+  String get verticalRemoveMessage => 'The bottom photo will be deleted.';
+
+  @override
+  String get verticalAddSlot => 'Add Slot';
+
+  @override
+  String get verticalDeleteSlotTitle => 'Delete this slot?';
+
+  @override
+  String get verticalDeleteSlotMessage =>
+      'This slot will be removed from the stack.';
+
+  @override
+  String stackSlotLabel(Object index) {
+    return 'Slot $index';
+  }
 
   @override
   String get onboardingHomeCreateReturningTitle => 'Run the tutorial again';

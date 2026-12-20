@@ -4,7 +4,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
@@ -23,6 +22,7 @@ class GazeListView extends StatelessWidget {
   const GazeListView({
     super.key,
     required this.gazes,
+    required this.slotsByGaze,
     required this.isLoading,
     required this.hasError,
     required this.isFiltered,
@@ -30,6 +30,7 @@ class GazeListView extends StatelessWidget {
   });
 
   final List<Gaze> gazes;
+  final Map<int, List<GazeSlot>> slotsByGaze;
   final bool isLoading;
   final bool hasError;
 
@@ -56,9 +57,7 @@ class GazeListView extends StatelessWidget {
       return Center(
         child: Text(
           l10n.failedLoadGazes,
-          style: GoogleFonts.bricolageGrotesque(
-            color: kWhite.withValues(alpha: 0.5),
-          ),
+          style: AppText.style(color: kWhite.withValues(alpha: 0.5)),
         ),
       );
     }
@@ -68,13 +67,14 @@ class GazeListView extends StatelessWidget {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: EdgeInsets.zero,
       itemCount: gazes.length,
       itemBuilder: (context, index) {
         final gaze = gazes[index];
         return GazeListItem(
           key: ValueKey(gaze.id),
           gaze: gaze,
+          slots: slotsByGaze[gaze.id] ?? const [],
           onDeleteConfirmed: () => onDelete(gaze),
         );
       },
@@ -104,10 +104,7 @@ class _EmptyState extends StatelessWidget {
     final messageText = Text(
       message,
       textAlign: TextAlign.center,
-      style: GoogleFonts.bricolageGrotesque(
-        color: kWhite.withValues(alpha: 0.3),
-        fontSize: 16,
-      ),
+      style: AppText.style(color: kWhite.withValues(alpha: 0.3), fontSize: 16),
     );
 
     if (isFiltered) {

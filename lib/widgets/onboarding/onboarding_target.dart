@@ -1,7 +1,6 @@
 // Wraps a widget with a showcase tooltip when onboarding is on [step].
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_controller.dart';
@@ -207,11 +206,11 @@ class _OnboardingTooltipCardState extends State<_OnboardingTooltipCard> {
       child: SizedBox(
         width: cardWidth,
         child: Material(
-          color: kDarkBlue,
-          elevation: 8,
-          borderRadius: BorderRadius.circular(16),
+          color: kGlassCard,
+          elevation: 0,
+          shape: AppTheme.dialogShape(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -222,7 +221,7 @@ class _OnboardingTooltipCardState extends State<_OnboardingTooltipCard> {
                     Expanded(
                       child: Text(
                         widget.title,
-                        style: GoogleFonts.bricolageGrotesque(
+                        style: AppText.style(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: kWhite,
@@ -236,7 +235,7 @@ class _OnboardingTooltipCardState extends State<_OnboardingTooltipCard> {
                 const SizedBox(height: 20),
                 Text(
                   widget.body,
-                  style: GoogleFonts.bricolageGrotesque(
+                  style: AppText.style(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
                     color: kWhite.withValues(alpha: 0.75),
@@ -260,15 +259,14 @@ class _OnboardingTooltipCardState extends State<_OnboardingTooltipCard> {
                           horizontal: 20,
                           vertical: 10,
                         ),
+                        side: AppTheme.buttonSide,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(50),
                         ),
                       ),
                       child: Text(
                         l10n.onboardingNext,
-                        style: GoogleFonts.bricolageGrotesque(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppText.style(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),

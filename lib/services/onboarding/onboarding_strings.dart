@@ -59,6 +59,10 @@ class OnboardingStrings {
         title: l10n.onboardingCreateNotesTitle,
         body: l10n.onboardingCreateNotesBody,
       ),
+      OnboardingStep.createLayout => (
+        title: l10n.onboardingCreateLayoutTitle,
+        body: l10n.onboardingCreateLayoutBody,
+      ),
       OnboardingStep.createSubmit => (
         title: l10n.onboardingCreateSubmitTitle,
         body: l10n.onboardingCreateSubmitBody,
@@ -201,6 +205,7 @@ class OnboardingStrings {
       OnboardingStep.homeCreateButton ||
       OnboardingStep.createName ||
       OnboardingStep.createNotes ||
+      OnboardingStep.createLayout ||
       OnboardingStep.createSubmit => TooltipPosition.top,
       OnboardingStep.detailSlotsGrid ||
       OnboardingStep.detailPickSlot ||

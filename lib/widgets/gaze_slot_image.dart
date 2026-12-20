@@ -52,49 +52,62 @@ class GazeSlotImage extends StatefulWidget {
 
 class _GazeSlotImageState extends State<GazeSlotImage> {
   ui.Image? _image;
-  bool _loading = false;
+  int _loadToken = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadImage();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadImage();
+    });
   }
 
   @override
   void didUpdateWidget(GazeSlotImage old) {
     super.didUpdateWidget(old);
-    // Reload when the slot's image path changes (e.g. after Replace).
-    if (old.slot.imagePath != widget.slot.imagePath) {
+    final pathChanged = old.slot.imagePath != widget.slot.imagePath;
+    final sizeChanged = old.renderSize != widget.renderSize;
+    if (pathChanged || sizeChanged) {
+      _image?.dispose();
       _image = null;
       _loadImage();
     }
   }
 
+  /// Longest edge to decode, in physical pixels of the frame.
+  int _targetWidth() {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final logical = math.max(widget.renderSize.width, widget.renderSize.height);
+    return (logical * dpr).ceil().clamp(1, 2048);
+  }
+
   Future<void> _loadImage() async {
-    if (_loading) return;
-    _loading = true;
+    final token = ++_loadToken;
+    final target = _targetWidth();
 
     try {
+      // Always the camera original, downscaled to the frame.
+      // The 192 px file is already cropped, so painting the slot
+      // matrix on it zooms the picture a second time.
       final absPath = await ImageStorage.resolveAbsPath(widget.slot.imagePath);
       final file = File(absPath);
-      if (!file.existsSync()) {
-        _loading = false;
-        return;
-      }
+      if (!file.existsSync()) return;
 
       final bytes = await file.readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
+      if (!mounted || token != _loadToken) return;
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: target);
       final frame = await codec.getNextFrame();
+      codec.dispose();
 
-      if (mounted) {
-        setState(() {
-          _image = frame.image;
-        });
+      if (!mounted || token != _loadToken) {
+        frame.image.dispose();
+        return;
       }
+      final previous = _image;
+      setState(() => _image = frame.image);
+      previous?.dispose();
     } catch (_) {
       // Silently fail — widget renders nothing when image is missing.
-    } finally {
-      _loading = false;
     }
   }
 
@@ -160,8 +173,11 @@ class _SlotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final fw = size.width;
     final fh = size.height;
-    final sw = slot.sourceWidth.toDouble();
-    final sh = slot.sourceHeight.toDouble();
+    // Import bakes EXIF, so this bitmap shares the upright space
+    // the stored norms were computed in. targetWidth downscales
+    // uniformly, and those anchors stay correct.
+    final sw = image.width.toDouble();
+    final sh = image.height.toDouble();
 
     final tx = overrideTranslateX ?? slot.translateX;
     final ty = overrideTranslateY ?? slot.translateY;

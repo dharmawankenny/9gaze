@@ -7,6 +7,7 @@ enum OnboardingStep {
   homeCreateButton,
   createName,
   createNotes,
+  createLayout,
   createSubmit,
   detailSlotsGrid,
   detailPickSlot,

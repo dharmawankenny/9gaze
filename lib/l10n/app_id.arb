@@ -18,7 +18,7 @@
   "deleteGazeMessage": "Ini akan menghapus \"{name}\" secara permanen dan tidak bisa dibatalkan.",
   "cancel": "Batal",
   "delete": "Hapus",
-  "lastEdited": "Terakhir diubah: {date}",
+  "lastEdited": "Terakhir diubah · {date}",
   "back": "Kembali",
   "editGaze": "Ubah tatapan",
   "editReposition": "Ubah Posisi",
@@ -29,9 +29,9 @@
   "edit": "Ubah",
   "exporting": "Mengekspor…",
   "exportedSuccessfully": "Berhasil diekspor",
-  "saveToGallery": "Ekspor ke Galeri",
-  "compactMode": "Mode pendek?",
-  "dualPrimary": "Dua tatapan tengah?",
+  "saveToGallery": "Simpan ke Galeri",
+  "compactMode": "Mode Pendek",
+  "dualPrimary": "Dua Tatapan Tengah",
   "update": "Perbarui",
   "yes": "Ya",
   "no": "Tidak",
@@ -79,6 +79,8 @@
   "onboardingCreateNameBody": "Hanya nama yang wajib. Pilih nama yang mudah dikenali di daftar.",
   "onboardingCreateNotesTitle": "Catatan (opsional)",
   "onboardingCreateNotesBody": "Catatan opsional untuk referensi Anda, misalnya label sesi atau tanggal.",
+  "onboardingCreateLayoutTitle": "Tur ini memakai grid 3×3",
+  "onboardingCreateLayoutBody": "Anda juga bisa membuat tumpukan vertikal. Tutorial ini menunjukkan cara membuat grid 3×3.",
   "onboardingCreateSubmitTitle": "Buka grid Anda",
   "onboardingCreateSubmitBody": "Ketuk Buat Tatapan. Berikutnya Anda menetapkan foto ke setiap slot berlabel.",
   "onboardingDetailSlotsTitle": "Sembilan slot berlabel",
@@ -158,6 +160,21 @@
   "settingsBackupFailed": "Cadangan tidak bisa diselesaikan.",
   "settingsBackupUnsupported": "File ini bukan cadangan 9Gaze yang didukung.",
   "settingsBackupUnreadable": "Cadangan tidak bisa dibaca.",
+  "layoutLabel": "Tata letak",
+  "layoutGrid": "Grid 3×3",
+  "layoutVertical": "Tumpukan vertikal",
+  "verticalCountLabel": "Foto dalam tumpukan",
+  "verticalRemoveTitle": "Hapus foto terakhir?",
+  "verticalRemoveMessage": "Foto paling bawah akan dihapus.",
+  "verticalAddSlot": "Tambah Slot",
+  "verticalDeleteSlotTitle": "Hapus slot ini?",
+  "verticalDeleteSlotMessage": "Slot ini akan dihilangkan dari tumpukan.",
+  "stackSlotLabel": "Slot {index}",
+  "@stackSlotLabel": {
+    "placeholders": {
+      "index": {}
+    }
+  },
   "onboardingHomeCreateReturningTitle": "Jalankan tutorial lagi",
   "onboardingHomeCreateReturningBody": "Tatapan tersimpan Anda ada di daftar di bawah. Ketuk Tatapan Baru untuk mengulang impor dan ekspor, atau buka tatapan yang ada untuk berlatih mengedit."
 }

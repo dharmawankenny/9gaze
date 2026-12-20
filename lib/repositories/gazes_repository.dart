@@ -24,10 +24,25 @@ class GazesRepository {
 
   /// Inserts a new gaze with the given [name] and optional
   /// [notes], returning its auto-generated row id.
-  Future<int> create(String name, {String? notes}) {
+  ///
+  /// [layout] is `grid3x3` or `vertical`. [verticalCount] is the
+  /// stack length and is ignored for a 3×3 gaze.
+  Future<int> create(
+    String name, {
+    String? notes,
+    String layout = 'grid3x3',
+    int verticalCount = 2,
+  }) {
     return _db
         .into(_db.gazes)
-        .insert(GazesCompanion.insert(name: name, notes: Value(notes)));
+        .insert(
+          GazesCompanion.insert(
+            name: name,
+            notes: Value(notes),
+            layout: Value(layout),
+            verticalCount: Value(verticalCount),
+          ),
+        );
   }
 
   /// Fetches a single gaze by [id], or throws if not found.
@@ -74,6 +89,16 @@ class GazesRepository {
           ),
         );
     return affected > 0;
+  }
+
+  /// Updates the vertical stack length for [id].
+  ///
+  /// Does not refresh [updatedAt]. Callers delete tail slot rows
+  /// themselves when the count shrinks.
+  Future<void> updateVerticalCount(int id, int verticalCount) {
+    return (_db.update(_db.gazes)..where((g) => g.id.equals(id))).write(
+      GazesCompanion(verticalCount: Value(verticalCount)),
+    );
   }
 
   /// Updates [isCompact] and [isDoublePrimary] flags for the

@@ -19,12 +19,16 @@ class ThumbnailBackfill {
   static bool _ranThisSession = false;
 
   /// Scans all slots and generates thumbs only when any size is missing.
+  ///
+  /// Waits until after the first frame, then pauses between small
+  /// batches so a large library does not hitch at launch.
   static Future<void> runOnce(AppDatabase db) async {
     if (_ranThisSession) return;
     _ranThisSession = true;
 
     try {
       final slots = await db.select(db.gazeSlots).get();
+      var generated = 0;
       for (final slot in slots) {
         final missing = await _hasMissingThumb(slot.imagePath);
         if (!missing) continue;
@@ -46,6 +50,10 @@ class ThumbnailBackfill {
           );
         } catch (_) {
           // Keep migrating remaining slots even if one fails.
+        }
+        generated++;
+        if (generated % 2 == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 40));
         }
       }
     } catch (_) {

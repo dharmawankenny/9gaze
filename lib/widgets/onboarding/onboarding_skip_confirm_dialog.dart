@@ -3,9 +3,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
+
+/// Destructive fill on the skip confirmation.
+const _kSkipRed = Color(0xFFD32F2F);
+
+/// Lighter red rim, same role as [kButtonRim] on a cobalt button.
+const _kSkipRedRim = Color(0xFFFF5A54);
 
 /// Asks the user to confirm skipping the tour.
 class OnboardingSkipConfirmDialog {
@@ -100,19 +105,19 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Material(
-                  color: kBlack,
-                  elevation: 12,
-                  borderRadius: BorderRadius.circular(20),
+                  color: kGlassCard,
+                  elevation: 0,
+                  shape: AppTheme.dialogShape(),
                   clipBehavior: Clip.antiAlias,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
+                    padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           widget.title,
-                          style: GoogleFonts.bricolageGrotesque(
+                          style: AppText.style(
                             color: kWhite,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -121,7 +126,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                         const SizedBox(height: 8),
                         Text(
                           widget.body,
-                          style: GoogleFonts.bricolageGrotesque(
+                          style: AppText.style(
                             color: kWhite.withValues(alpha: 0.75),
                             fontSize: 15,
                             height: 1.4,
@@ -134,10 +139,11 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                               child: TextButton(
                                 onPressed: widget.onCancel,
                                 style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFF3A3A3A),
+                                  backgroundColor: Colors.transparent,
                                   foregroundColor: kWhite,
                                   minimumSize: const Size.fromHeight(48),
                                   alignment: Alignment.center,
+                                  side: const BorderSide(color: kRim),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -145,7 +151,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                                 child: Text(
                                   widget.cancelLabel,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.bricolageGrotesque(
+                                  style: AppText.style(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -156,10 +162,15 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                               child: TextButton(
                                 onPressed: widget.onConfirm,
                                 style: TextButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD32F2F),
+                                  backgroundColor: _kSkipRed,
                                   foregroundColor: kWhite,
                                   minimumSize: const Size.fromHeight(48),
                                   alignment: Alignment.center,
+                                  side: const BorderSide(
+                                    color: _kSkipRedRim,
+                                    width: 2,
+                                    strokeAlign: BorderSide.strokeAlignInside,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -167,7 +178,7 @@ class _SkipConfirmLayerState extends State<_SkipConfirmLayer>
                                 child: Text(
                                   widget.confirmLabel,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.bricolageGrotesque(
+                                  style: AppText.style(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

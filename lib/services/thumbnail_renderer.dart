@@ -1,38 +1,33 @@
-// Thumbnail renderer: applies the slot's normalised transform to
-// produce a cropped ui.Image at a given target size.
+// Thumbnail renderer: crops a slot photo to square JPEGs.
 //
-// This mirrors the matrix math used by GazeSlotImage._SlotPainter
-// so thumbnails look identical to the on-screen preview. Runs the
-// JPEG encode step in a compute isolate to avoid blocking the UI.
+// The crop matches GazeSlotImage: eye span fills the frame, then
+// the stored pan, zoom, and rotation are applied. Decode and encode
+// run in a worker isolate via the image package, so the UI isolate
+// never touches the camera JPEG. Slot files are already upright,
+// so this decode does not apply EXIF orientation.
 //
 // Sizing contract:
-//   300 × 300 px — export-quality crop (replaces full image in
-//                   GazeExporter so export reads less data).
-//   192 × 192 px — gaze-detail grid preview cells.
-//    32 ×  32 px — home-screen list mosaic cells.
+//   300 x 300 px — export crop.
+//   192 x 192 px — gaze-detail grid preview.
+//    32 x  32 px — home-screen list mosaic.
 //
-// All three sizes use a square frame. Compact-mode slots are still
-// rendered into a square crop (the slot's own aspect ratio is
-// handled by setting renderHeight < renderWidth when desired, but
-// for thumbnail generation we always crop square and let the
-// display widget clip/letterbox as needed).
+// All three sizes are square. Compact and vertical cells clip the
+// square at display time.
 
-import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 /// Supported thumbnail sizes generated per slot image.
 enum ThumbSize {
-  /// 300 × 300 px — used in the export collage.
+  /// 300 x 300 px — used in the export collage.
   px300(300),
 
-  /// 192 × 192 px — used in the gaze-detail grid preview.
+  /// 192 x 192 px — used in the gaze-detail grid preview.
   px192(192),
 
-  /// 32 × 32 px — used in the home-screen mosaic thumbnail.
+  /// 32 x 32 px — used in the home-screen mosaic thumbnail.
   px32(32);
 
   const ThumbSize(this.pixels);
@@ -71,26 +66,91 @@ class SlotTransformParams {
   final double? eyeRightY;
 }
 
-/// Renders the slot image cropped and transformed into a square
-/// JPEG [Uint8List] at [size] × [size] pixels.
+/// Three JPEG thumbnails produced from one source decode.
+class ThumbSet {
+  const ThumbSet({
+    required this.px300,
+    required this.px192,
+    required this.px32,
+  });
+
+  final Uint8List px300;
+  final Uint8List px192;
+  final Uint8List px32;
+
+  /// Bytes for [size].
+  Uint8List operator [](ThumbSize size) {
+    return switch (size) {
+      ThumbSize.px300 => px300,
+      ThumbSize.px192 => px192,
+      ThumbSize.px32 => px32,
+    };
+  }
+}
+
+/// Crops [sourceBytes] once and returns all three thumbnail JPEGs.
 ///
-/// Applies the same matrix as [GazeSlotImage._SlotPainter] so the
-/// thumbnail matches the on-screen preview exactly.
+/// Work happens in a background isolate.
+Future<ThumbSet> renderThumbSet({
+  required Uint8List sourceBytes,
+  required SlotTransformParams params,
+}) {
+  return compute(_encodeThumbSet, (sourceBytes, params));
+}
+
+/// Renders one cropped JPEG at [size] x [size] pixels.
+///
+/// Prefer [renderThumbSet] when all three sizes are needed.
 Future<Uint8List> renderThumbJpeg({
-  required String absSourcePath,
+  required Uint8List sourceBytes,
   required SlotTransformParams params,
   required ThumbSize size,
 }) async {
-  final bytes = await File(absSourcePath).readAsBytes();
-  final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes));
-  final frame = await codec.getNextFrame();
-  final srcImage = frame.image;
+  final set = await renderThumbSet(sourceBytes: sourceBytes, params: params);
+  return set[size];
+}
 
-  final px = size.pixels.toDouble();
-  final sw = params.sourceWidth.toDouble();
-  final sh = params.sourceHeight.toDouble();
+/// Isolate entry: decode, crop at 300 px, then scale down.
+ThumbSet _encodeThumbSet((Uint8List, SlotTransformParams) args) {
+  final (bytes, params) = args;
+  // Import already baked EXIF, so pixels match the stored norms.
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) {
+    throw StateError('Failed to decode the slot image.');
+  }
 
-  // Compute base scale: eye-span fills frame width, or cover-fit.
+  final cropped = _cropSquare(decoded, params, ThumbSize.px300.pixels);
+  final mid = img.copyResize(
+    cropped,
+    width: ThumbSize.px192.pixels,
+    height: ThumbSize.px192.pixels,
+    interpolation: img.Interpolation.linear,
+  );
+  final small = img.copyResize(
+    cropped,
+    width: ThumbSize.px32.pixels,
+    height: ThumbSize.px32.pixels,
+    interpolation: img.Interpolation.linear,
+  );
+
+  return ThumbSet(
+    px300: Uint8List.fromList(img.encodeJpg(cropped, quality: 90)),
+    px192: Uint8List.fromList(img.encodeJpg(mid, quality: 90)),
+    px32: Uint8List.fromList(img.encodeJpg(small, quality: 85)),
+  );
+}
+
+/// Samples [src] into a square of side [px] using the slot transform.
+///
+/// Forward map, matching the on-screen canvas:
+/// frame = rotate(scale(source - anchor)) + center.
+/// This walks the frame and samples the inverse.
+img.Image _cropSquare(img.Image src, SlotTransformParams params, int px) {
+  final out = img.Image(width: px, height: px, numChannels: 3);
+  final sw = src.width.toDouble();
+  final sh = src.height.toDouble();
+  final side = px.toDouble();
+
   final hasEyes =
       params.eyeLeftX != null &&
       params.eyeLeftY != null &&
@@ -103,63 +163,37 @@ Future<Uint8List> renderThumbJpeg({
     final ely = params.eyeLeftY! * sh;
     final erx = params.eyeRightX! * sw;
     final ery = params.eyeRightY! * sh;
-    final span =
-        math.sqrt(math.pow(erx - elx, 2) + math.pow(ery - ely, 2));
-    baseScale = span > 0 ? px / span : math.max(px / sw, px / sh);
+    final span = math.sqrt(math.pow(erx - elx, 2) + math.pow(ery - ely, 2));
+    baseScale = span > 0 ? side / span : math.max(side / sw, side / sh);
   } else {
-    baseScale = math.max(px / sw, px / sh);
+    baseScale = math.max(side / sw, side / sh);
   }
 
   final totalScale = baseScale * params.scale;
+  if (totalScale == 0) return out;
+
   final anchorX = params.translateX * sw;
   final anchorY = params.translateY * sh;
+  final cosR = math.cos(-params.rotation);
+  final sinR = math.sin(-params.rotation);
+  final inv = 1 / totalScale;
 
-  // Record the draw into a ui.Picture then rasterise.
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(
-    recorder,
-    ui.Rect.fromLTWH(0, 0, px, px),
-  );
-
-  canvas.clipRect(ui.Rect.fromLTWH(0, 0, px, px));
-  canvas.translate(px / 2, px / 2);
-  canvas.rotate(params.rotation);
-  canvas.scale(totalScale, totalScale);
-  canvas.translate(-anchorX, -anchorY);
-  canvas.drawImage(srcImage, ui.Offset.zero, ui.Paint());
-
-  final picture = recorder.endRecording();
-  final thumbImg = await picture.toImage(size.pixels, size.pixels);
-  final byteData =
-      await thumbImg.toByteData(format: ui.ImageByteFormat.rawRgba);
-
-  srcImage.dispose();
-  thumbImg.dispose();
-
-  if (byteData == null) {
-    throw StateError('Failed to obtain RGBA bytes for thumbnail.');
+  for (var y = 0; y < px; y++) {
+    final fy = y + 0.5 - side / 2;
+    for (var x = 0; x < px; x++) {
+      final fx = x + 0.5 - side / 2;
+      final rx = fx * cosR - fy * sinR;
+      final ry = fx * sinR + fy * cosR;
+      final sx = rx * inv + anchorX;
+      final sy = ry * inv + anchorY;
+      final ix = sx.floor();
+      final iy = sy.floor();
+      if (ix < 0 || iy < 0 || ix >= src.width || iy >= src.height) {
+        continue;
+      }
+      final pixel = src.getPixel(ix, iy);
+      out.setPixelRgb(x, y, pixel.r, pixel.g, pixel.b);
+    }
   }
-
-  final rawRgba = byteData.buffer.asUint8List();
-  // Encode JPEG in a separate isolate to keep the UI thread free.
-  return compute(
-    _encodeJpegThumb,
-    (rawRgba, size.pixels, size.pixels),
-  );
-}
-
-/// Top-level function required by [compute]: encodes raw RGBA bytes
-/// to a JPEG byte array at quality 90 (sufficient for thumbnails).
-Uint8List _encodeJpegThumb(
-  (Uint8List rawRgba, int width, int height) args,
-) {
-  final (rawRgba, width, height) = args;
-  final image = img.Image.fromBytes(
-    width: width,
-    height: height,
-    bytes: rawRgba.buffer,
-    format: img.Format.uint8,
-    numChannels: 4,
-  );
-  return Uint8List.fromList(img.encodeJpg(image, quality: 90));
+  return out;
 }

@@ -46,6 +46,24 @@ class GazeSlotsRepository {
         .watch();
   }
 
+  /// Every slot row. The home list groups this by gaze id so it
+  /// does not open one query per row.
+  Stream<List<GazeSlot>> watchAll() {
+    return _db.select(_db.gazeSlots).watch();
+  }
+
+  /// Moves one slot row onto [slotKey].
+  ///
+  /// The target key must be empty. Swaps go through [swapSlotKeys].
+  Future<void> moveSlotKey({required int id, required String slotKey}) {
+    return (_db.update(_db.gazeSlots)..where((s) => s.id.equals(id))).write(
+      GazeSlotsCompanion(
+        slotKey: Value(slotKey),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   // ── Mutations ───────────────────────────────────────────────
 
   /// Inserts or replaces a slot row, enforcing the unique
@@ -75,7 +93,9 @@ class GazeSlotsRepository {
     double? eyeRightY,
   }) {
     final now = DateTime.now();
-    return _db.into(_db.gazeSlots).insert(
+    return _db
+        .into(_db.gazeSlots)
+        .insert(
           GazeSlotsCompanion.insert(
             gazeId: gazeId,
             slotKey: key.name,
@@ -131,20 +151,23 @@ class GazeSlotsRepository {
       // Phase 1: write unique temp keys to break existing conflicts.
       var tempIdx = 0;
       for (final id in targetKeyById.keys) {
-        await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(id)))
-            .write(GazeSlotsCompanion(
-          slotKey: Value('__tmp_${tempIdx++}__'),
-          updatedAt: Value(now),
-        ));
+        await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(id))).write(
+          GazeSlotsCompanion(
+            slotKey: Value('__tmp_${tempIdx++}__'),
+            updatedAt: Value(now),
+          ),
+        );
       }
       // Phase 2: write final target keys.
       for (final entry in targetKeyById.entries) {
-        await (_db.update(_db.gazeSlots)
-              ..where((s) => s.id.equals(entry.key)))
-            .write(GazeSlotsCompanion(
-          slotKey: Value(entry.value),
-          updatedAt: Value(now),
-        ));
+        await (_db.update(
+          _db.gazeSlots,
+        )..where((s) => s.id.equals(entry.key))).write(
+          GazeSlotsCompanion(
+            slotKey: Value(entry.value),
+            updatedAt: Value(now),
+          ),
+        );
       }
     });
   }
@@ -172,21 +195,15 @@ class GazeSlotsRepository {
       // SQLite defers constraint checks to the end of the statement
       // but NOT across separate UPDATE calls, so we use a temp value.
       final tempKey = '__swap_temp__';
-      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idA)))
-          .write(GazeSlotsCompanion(
-        slotKey: Value(tempKey),
-        updatedAt: Value(now),
-      ));
-      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idB)))
-          .write(GazeSlotsCompanion(
-        slotKey: Value(keyA),
-        updatedAt: Value(now),
-      ));
-      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idA)))
-          .write(GazeSlotsCompanion(
-        slotKey: Value(keyB),
-        updatedAt: Value(now),
-      ));
+      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idA))).write(
+        GazeSlotsCompanion(slotKey: Value(tempKey), updatedAt: Value(now)),
+      );
+      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idB))).write(
+        GazeSlotsCompanion(slotKey: Value(keyA), updatedAt: Value(now)),
+      );
+      await (_db.update(_db.gazeSlots)..where((s) => s.id.equals(idA))).write(
+        GazeSlotsCompanion(slotKey: Value(keyB), updatedAt: Value(now)),
+      );
     });
   }
 

@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @gazeDetail.
   ///
   /// In en, this message translates to:
-  /// **'Gaze Detail'**
+  /// **'Gaze Details'**
   String get gazeDetail;
 
   /// No description provided for @gazeDetailName.
@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteGazeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete gaze?'**
+  /// **'Delete Gaze?'**
   String get deleteGazeTitle;
 
   /// No description provided for @deleteGazeMessage.
@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @lastEdited.
   ///
   /// In en, this message translates to:
-  /// **'Last edited: {date}'**
+  /// **'Last edited · {date}'**
   String lastEdited(Object date);
 
   /// No description provided for @back.
@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @editGaze.
   ///
   /// In en, this message translates to:
-  /// **'Edit gaze'**
+  /// **'Edit Gaze'**
   String get editGaze;
 
   /// No description provided for @editReposition.
@@ -275,19 +275,19 @@ abstract class AppLocalizations {
   /// No description provided for @saveToGallery.
   ///
   /// In en, this message translates to:
-  /// **'Export to Gallery'**
+  /// **'Save to Gallery'**
   String get saveToGallery;
 
   /// No description provided for @compactMode.
   ///
   /// In en, this message translates to:
-  /// **'Compact Mode?'**
+  /// **'Compact Mode'**
   String get compactMode;
 
   /// No description provided for @dualPrimary.
   ///
   /// In en, this message translates to:
-  /// **'Dual Primary?'**
+  /// **'Dual Primary'**
   String get dualPrimary;
 
   /// No description provided for @update.
@@ -571,6 +571,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional notes for your own reference, such as a session label or date.'**
   String get onboardingCreateNotesBody;
+
+  /// No description provided for @onboardingCreateLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This tour uses a 3×3 grid'**
+  String get onboardingCreateLayoutTitle;
+
+  /// No description provided for @onboardingCreateLayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also make a vertical stack. This tutorial shows how to build the 3×3 grid.'**
+  String get onboardingCreateLayoutBody;
 
   /// No description provided for @onboardingCreateSubmitTitle.
   ///
@@ -869,7 +881,7 @@ abstract class AppLocalizations {
   /// No description provided for @restartTutorial.
   ///
   /// In en, this message translates to:
-  /// **'Restart tutorial'**
+  /// **'Restart Tutorial'**
   String get restartTutorial;
 
   /// No description provided for @aboutApp.
@@ -971,7 +983,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsImportConfirmAction.
   ///
   /// In en, this message translates to:
-  /// **'Replace data'**
+  /// **'Replace Data'**
   String get settingsImportConfirmAction;
 
   /// No description provided for @settingsExportSuccess.
@@ -1003,6 +1015,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The backup could not be read.'**
   String get settingsBackupUnreadable;
+
+  /// No description provided for @layoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get layoutLabel;
+
+  /// No description provided for @layoutGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'3×3 Grid'**
+  String get layoutGrid;
+
+  /// No description provided for @layoutVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical Stack'**
+  String get layoutVertical;
+
+  /// No description provided for @verticalCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos in the stack'**
+  String get verticalCountLabel;
+
+  /// No description provided for @verticalRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the last photo?'**
+  String get verticalRemoveTitle;
+
+  /// No description provided for @verticalRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The bottom photo will be deleted.'**
+  String get verticalRemoveMessage;
+
+  /// No description provided for @verticalAddSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Slot'**
+  String get verticalAddSlot;
+
+  /// No description provided for @verticalDeleteSlotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this slot?'**
+  String get verticalDeleteSlotTitle;
+
+  /// No description provided for @verticalDeleteSlotMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This slot will be removed from the stack.'**
+  String get verticalDeleteSlotMessage;
+
+  /// No description provided for @stackSlotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {index}'**
+  String stackSlotLabel(Object index);
 
   /// No description provided for @onboardingHomeCreateReturningTitle.
   ///

@@ -3,33 +3,31 @@
 // row area is tappable via InkWell to navigate to the detail
 // screen.
 //
-// The thumbnail on the left renders a 3x3 micro-grid reflecting
-// the gaze's layout flags:
+// The thumbnail on the left renders a micro-grid of the gaze:
 //   Standard    : 96×96 container, 32×32 cells.
 //   Compact     : 96×48 container, 32×16 cells.
 //   Dual-primary: centre cell splits top/bottom into two 32×16
 //                 halves inside the standard 96×96 container.
-
-import 'package:flutter/material.dart';
-import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+//   Vertical    : 96×96 container. Cells stay 2:1 and the stack
+//                 is contained, so two cells fill the tile.
 
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:kensa_9gaze/l10n/app_localizations.dart';
+
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/app_database.dart';
-import 'package:kensa_9gaze/db/database_provider.dart';
+import 'package:kensa_9gaze/models/gaze_layout.dart';
 import 'package:kensa_9gaze/models/slot_key.dart';
-import 'package:kensa_9gaze/repositories/gaze_slots_repository.dart';
 import 'package:kensa_9gaze/screens/gaze_detail/gaze_detail_screen.dart';
 import 'package:kensa_9gaze/services/image_storage.dart';
 import 'package:kensa_9gaze/services/thumbnail_renderer.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
-import 'package:kensa_9gaze/widgets/gaze_slot_image.dart';
 
-/// Formats a [DateTime] as "DD/MM/YYYY HH:mm".
-final _kDateFmt = DateFormat('dd/MM/yyyy HH:mm');
+/// Formats a [DateTime] as "DD/MM/YYYY · HH:mm".
+final _kDateFmt = DateFormat('dd/MM/yyyy · HH:mm');
 
 /// A single dismissible, tappable gaze row.
 ///
@@ -42,10 +40,12 @@ class GazeListItem extends StatelessWidget {
   const GazeListItem({
     super.key,
     required this.gaze,
+    required this.slots,
     required this.onDeleteConfirmed,
   });
 
   final Gaze gaze;
+  final List<GazeSlot> slots;
 
   /// Called when the user confirms deletion. The caller owns
   /// the actual DB delete so the list can refresh reactively.
@@ -58,39 +58,29 @@ class GazeListItem extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF0A0A0A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: kGlassSheet,
+        shape: AppTheme.dialogShape(),
         title: Text(
           l10n.deleteGazeTitle,
-          style: GoogleFonts.bricolageGrotesque(
-            color: kWhite,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppText.style(color: kWhite, fontWeight: FontWeight.w700),
         ),
         content: Text(
           l10n.deleteGazeMessage(gaze.name),
-          style: GoogleFonts.bricolageGrotesque(
-            color: kWhite.withValues(alpha: 0.7),
-          ),
+          style: AppText.style(color: kWhite.withValues(alpha: 0.7)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               l10n.cancel,
-              style: GoogleFonts.bricolageGrotesque(
-                color: kWhite.withValues(alpha: 0.5),
-              ),
+              style: AppText.style(color: kWhite.withValues(alpha: 0.5)),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               l10n.delete,
-              style: GoogleFonts.bricolageGrotesque(
-                color: Colors.redAccent,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppText.style(color: kError, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -111,72 +101,91 @@ class GazeListItem extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final formattedDate = _kDateFmt.format(gaze.updatedAt);
 
-    return Dismissible(
-      key: ValueKey(gaze.id),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _confirmDelete(context),
-      onDismissed: (_) => onDeleteConfirmed(),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: const BoxDecoration(color: Colors.redAccent),
-        child: const Icon(Icons.delete_outline, color: Colors.white, size: 28),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        // Material + InkWell makes the entire row hittable with a
-        // ripple, clipped to the rounded corners.
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _handleTap(context),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // ── Gaze direction mosaic thumbnail ──────────
-                // Height shrinks to 48 in compact mode.
-                Container(
-                  width: 96,
-                  height: gaze.isCompact ? 48 : 96,
-                  margin: const EdgeInsets.only(right: 16),
-                  decoration: BoxDecoration(
-                    color: kDarkBlue,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: _GazeThumbnailGrid(gaze: gaze),
-                  ),
-                ),
-
-                // ── Text content ──────────────────────────────
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return RepaintBoundary(
+      child: Dismissible(
+        key: ValueKey(gaze.id),
+        direction: DismissDirection.endToStart,
+        confirmDismiss: (_) => _confirmDelete(context),
+        onDismissed: (_) => onDeleteConfirmed(),
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: const BoxDecoration(color: kErrorContainer),
+          child: const Icon(
+            Icons.delete_outline,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          // Material + InkWell makes the entire row hittable with a
+          // ripple, clipped to the rounded corners.
+          child: DecoratedBox(
+            decoration: AppTheme.card(),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(kRadiusXl),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _handleTap(context),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        gaze.name,
-                        style: GoogleFonts.bricolageGrotesque(
-                          color: kWhite,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      // ── Gaze direction mosaic thumbnail ──────────
+                      // Height shrinks to 48 in compact mode.
+                      Container(
+                        width: 96,
+                        height: gaze.layout == GazeLayout.vertical
+                            ? 96
+                            : (gaze.isCompact ? 48 : 96),
+                        margin: const EdgeInsets.only(right: 16),
+                        decoration: BoxDecoration(
+                          // Gaze-detail empty slots paint kDarkBlue at
+                          // 50% over the black canvas. Flatten that
+                          // here so the card behind this tile does not
+                          // tint it.
+                          color: Color.alphaBlend(
+                            kDarkBlue.withValues(alpha: 0.5),
+                            kBlack,
+                          ),
+                          borderRadius: BorderRadius.circular(kRadiusLg),
+                          border: Border.all(color: kRim),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(kRadiusLg),
+                          child: _GazeThumbnailGrid(gaze: gaze, slots: slots),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.lastEdited(formattedDate),
-                        style: GoogleFonts.bricolageGrotesque(
-                          color: kWhite.withValues(alpha: 0.4),
-                          fontSize: 12,
+
+                      // ── Text content ──────────────────────────────
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              gaze.name,
+                              style: AppText.style(
+                                color: kWhite,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.lastEdited(formattedDate),
+                              style: AppText.mono(fontSize: 12),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -187,234 +196,180 @@ class GazeListItem extends StatelessWidget {
 
 // ── Thumbnail grid ───────────────────────────────────────────────
 
-/// 3×3 micro-grid thumbnail that mirrors the gaze layout flags.
-///
-/// Compact mode  → 32×16 cells (container is 96×48).
-/// Dual-primary  → centre cell splits top/bottom into two 32×16
-///                 halves; other cells stay 32×32.
-/// Standard      → 32×32 cells (container is 96×96).
-class _GazeThumbnailGrid extends StatefulWidget {
-  const _GazeThumbnailGrid({required this.gaze});
+/// Mosaic for one gaze. A vertical stack keeps its real shape
+/// inside the 96 px tile instead of stretching the row.
+class _GazeThumbnailGrid extends StatelessWidget {
+  const _GazeThumbnailGrid({required this.gaze, required this.slots});
 
   final Gaze gaze;
-
-  @override
-  State<_GazeThumbnailGrid> createState() => _GazeThumbnailGridState();
-}
-
-class _GazeThumbnailGridState extends State<_GazeThumbnailGrid> {
-  late final Stream<List<GazeSlot>> _stream;
-
-  @override
-  void initState() {
-    super.initState();
-    _stream = GazeSlotsRepository(appDatabase)
-        .watchAllForGaze(widget.gaze.id);
-  }
+  final List<GazeSlot> slots;
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = widget.gaze.isCompact;
-    final isDualPrimary = widget.gaze.isDoublePrimary;
+    final slotMap = {for (final slot in slots) slot.slotKey: slot};
+    if (gaze.layout == GazeLayout.vertical) {
+      return _VerticalMosaic(gaze: gaze, slotMap: slotMap);
+    }
 
-    // Cell width is always 32 px (container = 96 px wide, 3 cols).
-    const cellW = 32.0;
-    // Compact cells are half-height; standard cells are square.
-    final cellH = isCompact ? 16.0 : 32.0;
+    final isDualPrimary = gaze.isDoublePrimary;
 
-    return StreamBuilder<List<GazeSlot>>(
-      stream: _stream,
-      builder: (context, snapshot) {
-        final slots = snapshot.data ?? [];
-        final slotMap = {for (final s in slots) s.slotKey: s};
-
-        /// Builds one row of three cells, substituting the dual-
-        /// primary split widget for [SlotKey.primary] when needed.
-        Row buildRow(List<SlotKey> keys) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: keys.map((k) {
-              if (k == SlotKey.primary && isDualPrimary) {
-                // Top/bottom split: two 32×(cellH/2) stacked cells.
-                final halfH = cellH / 2;
-                return SizedBox(
-                  width: cellW,
-                  height: cellH,
-                  child: Column(
-                    children: [
-                      _ThumbnailCell(
-                        direction: GazeDirection.primary,
-                        slot: slotMap[SlotKey.primary.name],
-                        width: cellW,
-                        height: halfH,
-                      ),
-                      _ThumbnailCell(
-                        direction: GazeDirection.primary,
-                        slot: slotMap[SlotKey.primarySecondary.name],
-                        width: cellW,
-                        height: halfH,
-                      ),
-                    ],
+    Widget buildRow(List<SlotKey> keys) {
+      return Row(
+        children: keys.map((key) {
+          if (key == SlotKey.primary && isDualPrimary) {
+            return Expanded(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: _ThumbnailCell(
+                      direction: GazeDirection.primary,
+                      slot: slotMap[SlotKey.primary.name],
+                    ),
                   ),
-                );
-              }
-
-              return _ThumbnailCell(
-                direction: kSlotKeyToDirection[k]!,
-                slot: slotMap[k.name],
-                width: cellW,
-                height: cellH,
-              );
-            }).toList(),
+                  Expanded(
+                    child: _ThumbnailCell(
+                      direction: GazeDirection.primary,
+                      slot: slotMap[SlotKey.primarySecondary.name],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          return Expanded(
+            child: _ThumbnailCell(
+              direction: kSlotKeyToDirection[key]!,
+              slot: slotMap[key.name],
+            ),
           );
-        }
+        }).toList(),
+      );
+    }
 
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            buildRow([
-              SlotKey.dextroelevation,
-              SlotKey.elevation,
-              SlotKey.levoelevation,
-            ]),
-            buildRow([
-              SlotKey.dextroversion,
-              SlotKey.primary,
-              SlotKey.levoversion,
-            ]),
-            buildRow([
-              SlotKey.dextrodepression,
-              SlotKey.depression,
-              SlotKey.levodepression,
-            ]),
-          ],
+    // Rows share the frame's inner box. A fixed 96 px grid
+    // overflows once the rim is inset.
+    return Column(
+      children: [
+        Expanded(
+          child: buildRow([
+            SlotKey.dextroelevation,
+            SlotKey.elevation,
+            SlotKey.levoelevation,
+          ]),
+        ),
+        Expanded(
+          child: buildRow([
+            SlotKey.dextroversion,
+            SlotKey.primary,
+            SlotKey.levoversion,
+          ]),
+        ),
+        Expanded(
+          child: buildRow([
+            SlotKey.dextrodepression,
+            SlotKey.depression,
+            SlotKey.levodepression,
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+/// Vertical stack contained in the 96 px list tile.
+///
+/// A cell is twice as wide as it is tall. Two cells are a square
+/// and fill the tile. Three or more are taller, so the width
+/// shrinks and the sides of the tile stay empty.
+class _VerticalMosaic extends StatelessWidget {
+  const _VerticalMosaic({required this.gaze, required this.slotMap});
+
+  final Gaze gaze;
+  final Map<String, GazeSlot> slotMap;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = gaze.verticalCount.clamp(kVerticalSlotMin, kVerticalSlotMax);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth;
+        final maxH = constraints.maxHeight;
+        // Each cell is 2:1. Fit that stack in the inner frame.
+        var stackW = maxH * 2 / count;
+        var stackH = maxH;
+        if (stackW > maxW) {
+          stackW = maxW;
+          stackH = stackW * count / 2;
+        }
+        return Center(
+          child: SizedBox(
+            width: stackW,
+            height: stackH,
+            child: Column(
+              children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    child: _ThumbnailCell(
+                      direction: GazeDirection.primary,
+                      slot: slotMap[verticalSlotAt(i).name],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
   }
 }
 
-/// A single thumbnail cell: 32 px thumbnail if slot filled, icon if not.
-///
-/// Loads the pre-generated _thumb32.jpg file for performance. Falls
-/// back to [GazeSlotImage] (full-res render) when the thumbnail has
-/// not yet been generated (e.g. for slots created before this update).
-class _ThumbnailCell extends StatefulWidget {
-  const _ThumbnailCell({
-    required this.direction,
-    required this.width,
-    required this.height,
-    this.slot,
-  });
+/// One mosaic cell. Missing files render as an empty box.
+class _ThumbnailCell extends StatelessWidget {
+  const _ThumbnailCell({required this.direction, this.slot});
 
   final GazeDirection direction;
-  final double width;
-  final double height;
   final GazeSlot? slot;
 
   @override
-  State<_ThumbnailCell> createState() => _ThumbnailCellState();
-}
-
-class _ThumbnailCellState extends State<_ThumbnailCell> {
-  /// Resolved absolute path for _thumb32.jpg, or null while loading.
-  String? _thumbPath;
-
-  /// True once the async path resolution has completed.
-  bool _resolved = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _resolveThumbPath();
-  }
-
-  @override
-  void didUpdateWidget(_ThumbnailCell old) {
-    super.didUpdateWidget(old);
-    // Re-resolve when the slot changes (e.g. after replace).
-    if (old.slot?.imagePath != widget.slot?.imagePath ||
-        old.slot?.updatedAt != widget.slot?.updatedAt) {
-      _thumbPath = null;
-      _resolved = false;
-      _resolveThumbPath();
-    }
-  }
-
-  /// Resolves the absolute filesystem path for the 32 px thumbnail.
-  Future<void> _resolveThumbPath() async {
-    final slot = widget.slot;
-    if (slot == null) {
-      if (mounted) setState(() => _resolved = true);
-      return;
-    }
-    final absPath = await ImageStorage.resolveThumbAbsPath(
-      slot.imagePath,
-      ThumbSize.px32,
-    );
-    if (mounted) {
-      setState(() {
-        _thumbPath = absPath;
-        _resolved = true;
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final slot = widget.slot;
-
-    // No slot image — show the faint direction icon placeholder.
-    if (slot == null) {
-      return SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: Center(
-          child: Opacity(
-            opacity: 0.1,
-            child: AnimatedGazeFace.static(
-              direction: widget.direction,
-              size: widget.height * 0.5,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final filled = slot;
+        if (filled == null) {
+          final face = constraints.maxHeight * 0.5;
+          return Center(
+            child: Opacity(
+              opacity: 0.1,
+              child: AnimatedGazeFace.static(direction: direction, size: face),
             ),
-          ),
-        ),
-      );
-    }
+          );
+        }
 
-    // Path not yet resolved — show an empty box to avoid flicker.
-    if (!_resolved) {
-      return SizedBox(width: widget.width, height: widget.height);
-    }
+        final thumbPath = ImageStorage.thumbAbsPathSync(
+          filled.imagePath,
+          ThumbSize.px32,
+        );
+        if (thumbPath == null) return const SizedBox.expand();
 
-    final thumbPath = _thumbPath;
-    // Thumbnail exists: render as Image.file (much cheaper than
-    // full-res dart:ui decode + custom paint).
-    if (thumbPath != null && File(thumbPath).existsSync()) {
-      return SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: Image.file(
+        return Image.file(
           File(thumbPath),
+          // The file path stays the same when the crop is replaced.
+          // updatedAt changes after the new JPEG is written, so this
+          // key makes the list decode that file instead of the first
+          // centered crop it cached.
           key: ValueKey(
-            'thumb32_${slot.id}_${slot.updatedAt.millisecondsSinceEpoch}',
+            'thumb32_${filled.id}_${filled.updatedAt.millisecondsSinceEpoch}',
           ),
-          width: widget.width,
-          height: widget.height,
+          width: constraints.maxWidth,
+          height: constraints.maxHeight,
           fit: BoxFit.cover,
-          // Disable gapless playback flicker on key changes.
+          filterQuality: FilterQuality.low,
           gaplessPlayback: true,
-        ),
-      );
-    }
-
-    // Fallback: thumbnail not yet generated — use full-res render.
-    return SizedBox(
-      width: widget.width,
-      height: widget.height,
-      child: GazeSlotImage(
-        slot: slot,
-        renderSize: Size(widget.width, widget.height),
-      ),
+          errorBuilder: (context, error, stackTrace) {
+            return const SizedBox.shrink();
+          },
+        );
+      },
     );
   }
 }

@@ -20,7 +20,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
@@ -253,16 +252,9 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
     if (_saving) return;
     setState(() => _saving = true);
 
-    await _repo.updateTransform(
-      _currentSlot.id,
-      translateX: _translateX,
-      translateY: _translateY,
-      scale: _scale,
-      rotation: _rotation,
-    );
-
-    // Regenerate thumbnails so list and detail views reflect the
-    // updated transform without needing to re-render from full res.
+    // Write the new crops before the row's timestamp changes.
+    // The home list reloads when updatedAt changes, and it must
+    // read the new files rather than the centered crop.
     try {
       await ImageStorage.generateThumbnails(
         relPath: _currentSlot.imagePath,
@@ -280,9 +272,17 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
         ),
       );
     } catch (_) {
-      // Thumbnail regeneration is best-effort; transform is already
-      // persisted and the full-resolution image remains usable.
+      // The transform still saves. List thumbs stay on the
+      // previous crop until a later save regenerates them.
     }
+
+    await _repo.updateTransform(
+      _currentSlot.id,
+      translateX: _translateX,
+      translateY: _translateY,
+      scale: _scale,
+      rotation: _rotation,
+    );
 
     if (mounted) Navigator.of(context).pop();
   }
@@ -516,7 +516,7 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
             backgroundColor: Colors.redAccent,
             content: Text(
               l10n.exportFailed(result.error ?? ''),
-              style: GoogleFonts.bricolageGrotesque(color: kWhite),
+              style: AppText.style(color: kWhite),
             ),
           ),
         );
@@ -604,15 +604,23 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
     return Scaffold(
       backgroundColor: kBlack,
       appBar: AppBar(
-        backgroundColor: kDarkBlue,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: kWhite),
-          tooltip: l10n.discard,
-          onPressed: () => Navigator.of(context).pop(),
+        backgroundColor: kBlack,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leadingWidth: 20 + AppTheme.headerChipHeight,
+        titleSpacing: 8,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: IconButton(
+            icon: const Icon(Icons.close, color: kWhite, size: 24),
+            tooltip: l10n.discard,
+            style: AppTheme.circleIcon(size: AppTheme.headerChipHeight),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
         title: Text(
           slotKeyLocalizedLabel(l10n, widget.slotKey),
-          style: GoogleFonts.bricolageGrotesque(
+          style: AppText.style(
             color: kWhite,
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -632,13 +640,17 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
                         if (_isOnboardingSaveStep()) return;
                         _handleSave();
                       },
+                style: AppTheme.headerChip(
+                  saveable: !_saving && _hasUnsavedTransform,
+                  pending: _saving || !_hasUnsavedTransform,
+                ),
                 child: Text(
                   _saving ? l10n.saving : l10n.save,
-                  style: GoogleFonts.bricolageGrotesque(
-                    color: (_saving || !_hasUnsavedTransform)
-                        ? kWhite.withValues(alpha: 0.35)
-                        : kAccentBlue,
-                    fontWeight: FontWeight.w700,
+                  style: AppText.style(
+                    color: kWhite,
+                    fontSize: 14,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -656,72 +668,85 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
               Text(
                 l10n.pinchZoomDragTwist,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.bricolageGrotesque(
+                style: AppText.style(
                   color: kWhite.withValues(alpha: 0.35),
                   fontSize: 12,
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  OnboardingTarget(
-                    step: OnboardingStep.slotEditorUndoRedo,
-                    targetBorderRadius: BorderRadius.circular(12),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: l10n.undo,
-                          color: kWhite.withValues(alpha: 0.9),
-                          onPressed: (_saving || !_canUndo) ? null : _undo,
-                          icon: const Icon(Icons.undo_rounded),
-                        ),
-                        IconButton(
-                          tooltip: l10n.redo,
-                          color: kWhite.withValues(alpha: 0.9),
-                          onPressed: (_saving || !_canRedo) ? null : _redo,
-                          icon: const Icon(Icons.redo_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: OnboardingTarget(
-                      step: OnboardingStep.slotEditorResetRecenter,
+              Container(
+                decoration: AppTheme.card(),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    OnboardingTarget(
+                      step: OnboardingStep.slotEditorUndoRedo,
                       targetBorderRadius: BorderRadius.circular(12),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: l10n.reset,
+                            tooltip: l10n.undo,
                             color: kWhite.withValues(alpha: 0.9),
-                            onPressed: (_saving || !_hasSessionUndoHistory)
-                                ? null
-                                : _handleReset,
-                            icon: const Icon(Icons.restart_alt_rounded),
+                            onPressed: (_saving || !_canUndo) ? null : _undo,
+                            icon: const Icon(Icons.undo_rounded),
                           ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: _saving ? null : _handleRecenter,
-                            style: TextButton.styleFrom(
-                              foregroundColor: kWhite.withValues(alpha: 0.9),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
-                            child: Text(
-                              l10n.recenter,
-                              style: GoogleFonts.bricolageGrotesque(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
+                          IconButton(
+                            tooltip: l10n.redo,
+                            color: kWhite.withValues(alpha: 0.9),
+                            onPressed: (_saving || !_canRedo) ? null : _redo,
+                            icon: const Icon(Icons.redo_rounded),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: OnboardingTarget(
+                        step: OnboardingStep.slotEditorResetRecenter,
+                        targetBorderRadius: BorderRadius.circular(12),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: l10n.reset,
+                              color: kWhite.withValues(alpha: 0.9),
+                              onPressed: (_saving || !_hasSessionUndoHistory)
+                                  ? null
+                                  : _handleReset,
+                              icon: const Icon(Icons.restart_alt_rounded),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: _saving ? null : _handleRecenter,
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: kWhite.withValues(alpha: 0.8),
+                                disabledBackgroundColor: Colors.transparent,
+                                disabledForegroundColor: kWhite.withValues(
+                                  alpha: 0.8,
+                                ),
+                                side: const BorderSide(color: kRim),
+                                shape: const StadiumBorder(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                ),
+                                minimumSize: const Size(0, 35),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                l10n.recenter,
+                                style: AppText.style(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: kWhite.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
               OnboardingTarget(
@@ -736,8 +761,14 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
                             : _handleReplaceImage,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kWhite.withValues(alpha: 0.8),
-                          side: BorderSide(
-                            color: kWhite.withValues(alpha: 0.15),
+                          backgroundColor: kGlassCard,
+                          disabledBackgroundColor: kGlassCard,
+                          disabledForegroundColor: kWhite.withValues(
+                            alpha: 0.8,
+                          ),
+                          side: const BorderSide(color: kRim),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(kRadiusXl),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
@@ -756,8 +787,14 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
                             : _handleExportSlotToGallery,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kWhite.withValues(alpha: 0.8),
-                          side: BorderSide(
-                            color: kWhite.withValues(alpha: 0.15),
+                          backgroundColor: kGlassCard,
+                          disabledBackgroundColor: kGlassCard,
+                          disabledForegroundColor: kWhite.withValues(
+                            alpha: 0.8,
+                          ),
+                          side: const BorderSide(color: kRim),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(kRadiusXl),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
@@ -773,14 +810,14 @@ class _SlotEditorScreenState extends State<SlotEditorScreen> {
                             : _slotExportSuccessFlash
                             ? Text(
                                 l10n.exportDone,
-                                style: GoogleFonts.bricolageGrotesque(
+                                style: AppText.style(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),
                               )
                             : Text(
                                 l10n.exportVerb,
-                                style: GoogleFonts.bricolageGrotesque(
+                                style: AppText.style(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),

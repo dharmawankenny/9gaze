@@ -6,21 +6,21 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/db/database_provider.dart';
 import 'package:kensa_9gaze/screens/home/home_screen.dart';
+import 'package:kensa_9gaze/services/image_storage.dart';
 import 'package:kensa_9gaze/services/onboarding/onboarding_controller.dart';
 import 'package:kensa_9gaze/widgets/onboarding/onboarding_scope.dart';
 
-void main() {
+void main() async {
   // Preserve the native splash until Flutter signals ready.
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
-  GoogleFonts.config.allowRuntimeFetching = false;
   _useAndroidPhotoPicker();
+  await ImageStorage.warmDocsRoot();
   // Touch the shared database so the drift executor is
   // constructed eagerly; the actual SQLite file is still
   // opened lazily on the first query.

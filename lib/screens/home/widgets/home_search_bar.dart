@@ -3,9 +3,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
+import 'package:kensa_9gaze/widgets/glass_panel.dart';
 
 /// Rounded search input with a leading person-search icon.
 ///
@@ -27,17 +27,13 @@ class HomeSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hintColor = kWhite.withValues(alpha: 0.5);
+    final hintColor = kOnSurfaceVariant;
     final l10n = AppLocalizations.of(context)!;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
+      child: RimField(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-        decoration: BoxDecoration(
-          color: kDarkBlue,
-          borderRadius: BorderRadius.circular(50),
-        ),
         child: Row(
           children: [
             Icon(Icons.person_search, color: hintColor, size: 24),
@@ -46,17 +42,11 @@ class HomeSearchBar extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 onChanged: onChanged,
-                style: GoogleFonts.bricolageGrotesque(
-                  color: kWhite,
-                  fontSize: 16,
-                ),
+                style: AppText.style(color: kWhite, fontSize: 16),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: l10n.searchByNameHint,
-                  hintStyle: GoogleFonts.bricolageGrotesque(
-                    color: hintColor,
-                    fontSize: 16,
-                  ),
+                  hintStyle: AppText.style(color: hintColor, fontSize: 16),
                 ),
               ),
             ),

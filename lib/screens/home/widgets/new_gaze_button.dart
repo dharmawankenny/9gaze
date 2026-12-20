@@ -7,7 +7,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:kensa_9gaze/app/theme.dart';
 import 'package:kensa_9gaze/widgets/animated_gaze_face.dart';
@@ -39,15 +38,7 @@ class NewGazeButton extends StatelessWidget {
           height: 56,
           child: ElevatedButton(
             onPressed: onPressed ?? () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: kAccentBlue,
-              foregroundColor: kWhite,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(50),
-              ),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-            ),
+            style: AppTheme.primaryPill(),
             child: Row(
               mainAxisAlignment: showFace
                   ? MainAxisAlignment.start
@@ -62,7 +53,7 @@ class NewGazeButton extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.newGaze,
-                    style: GoogleFonts.bricolageGrotesque(
+                    style: AppText.style(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: kWhite,

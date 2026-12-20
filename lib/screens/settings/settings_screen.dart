@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kensa_9gaze/l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
@@ -53,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _versionLabel = label);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _versionLabel = '1.3.0 (5)');
+      setState(() => _versionLabel = '1.4.0 (7)');
     }
   }
 
@@ -126,17 +125,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: kDarkBlue,
+          backgroundColor: kGlassSheet,
+          shape: AppTheme.dialogShape(),
           title: Text(
             l10n.settingsImportConfirmTitle,
-            style: GoogleFonts.bricolageGrotesque(
-              color: kWhite,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppText.style(color: kWhite, fontWeight: FontWeight.w700),
           ),
           content: Text(
             l10n.settingsImportConfirmBody,
-            style: GoogleFonts.bricolageGrotesque(
+            style: AppText.style(
               color: kWhite.withValues(alpha: 0.8),
               height: 1.4,
             ),
@@ -144,16 +141,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(
-                l10n.cancel,
-                style: GoogleFonts.bricolageGrotesque(color: kWhite),
-              ),
+              child: Text(l10n.cancel, style: AppText.style(color: kWhite)),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(
                 l10n.settingsImportConfirmAction,
-                style: GoogleFonts.bricolageGrotesque(color: kAccentBlue),
+                style: AppText.style(color: kAccentBlue),
               ),
             ),
           ],
@@ -204,11 +198,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: isError ? Colors.redAccent : kDarkBlue,
-        content: Text(
-          message,
-          style: GoogleFonts.bricolageGrotesque(color: kWhite),
+        backgroundColor: isError ? kErrorContainer : kGlassSheet,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kRadiusMd),
+          side: const BorderSide(color: kRim),
         ),
+        content: Text(message, style: AppText.style(color: kWhite)),
       ),
     );
   }
@@ -222,14 +218,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: kBlack,
       appBar: AppBar(
-        backgroundColor: kDarkBlue,
+        backgroundColor: kBlack,
         foregroundColor: kWhite,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: Text(
           l10n.settings,
-          style: GoogleFonts.bricolageGrotesque(
-            color: kWhite,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppText.style(color: kWhite, fontWeight: FontWeight.w700),
         ),
       ),
       body: Stack(
@@ -260,7 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   if (storage == null)
                     const Padding(
-                      padding: EdgeInsets.all(20),
+                      padding: EdgeInsets.symmetric(vertical: 8),
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else ...[
@@ -296,48 +291,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
               _SectionLabel(l10n.aboutApp),
               _SettingsCard(
+                bottom: 18,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.appTitle,
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: kWhite,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.appTitle,
+                        style: AppText.style(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: kWhite,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          version == null ? '' : l10n.aboutVersion(version),
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 14,
-                            color: kWhite.withValues(alpha: 0.55),
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        version == null ? '' : l10n.aboutVersion(version),
+                        style: AppText.style(
+                          fontSize: 14,
+                          color: kWhite.withValues(alpha: 0.55),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.aboutAppBody,
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 15,
-                            height: 1.45,
-                            color: kWhite.withValues(alpha: 0.75),
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.aboutAppBody,
+                        style: AppText.style(
+                          fontSize: 15,
+                          height: 1.45,
+                          color: kWhite.withValues(alpha: 0.75),
                         ),
-                        const SizedBox(height: 12),
-                        SelectableText(
-                          '9gaze@atelierkensa.com',
-                          style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: kAccentBlue,
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+                      SelectableText(
+                        '9gaze@atelierkensa.com',
+                        style: AppText.style(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: kAccentBlue,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -364,7 +357,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         label,
-        style: GoogleFonts.bricolageGrotesque(
+        style: AppText.style(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.4,
@@ -377,20 +370,23 @@ class _SectionLabel extends StatelessWidget {
 
 /// Rounded group of settings rows.
 class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children});
+  const _SettingsCard({required this.children, this.bottom = 12});
 
   final List<Widget> children;
+
+  /// Bottom inset. The about card uses 18.
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: kDarkBlue,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      decoration: AppTheme.card(),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }
@@ -414,17 +410,15 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       enabled: onTap != null,
+      contentPadding: const EdgeInsets.symmetric(vertical: 8),
       leading: Icon(icon, color: kWhite),
       title: Text(
         title,
-        style: GoogleFonts.bricolageGrotesque(
-          color: kWhite,
-          fontWeight: FontWeight.w600,
-        ),
+        style: AppText.style(color: kWhite, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         subtitle,
-        style: GoogleFonts.bricolageGrotesque(
+        style: AppText.style(
           color: kWhite.withValues(alpha: 0.55),
           height: 1.35,
         ),
@@ -445,7 +439,7 @@ class _StorageBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -454,7 +448,7 @@ class _StorageBlock extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.bricolageGrotesque(
+                  style: AppText.style(
                     color: kWhite,
                     fontWeight: FontWeight.w600,
                   ),
@@ -462,7 +456,7 @@ class _StorageBlock extends StatelessWidget {
               ),
               Text(
                 usage,
-                style: GoogleFonts.bricolageGrotesque(
+                style: AppText.style(
                   color: kAccentBlue,
                   fontWeight: FontWeight.w700,
                 ),
@@ -473,7 +467,7 @@ class _StorageBlock extends StatelessWidget {
             const SizedBox(height: 6),
             SelectableText(
               path!,
-              style: GoogleFonts.bricolageGrotesque(
+              style: AppText.style(
                 fontSize: 12,
                 height: 1.35,
                 color: kWhite.withValues(alpha: 0.55),
