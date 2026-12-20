@@ -4,6 +4,10 @@
 // under gazes/<gazeId>/<slotKey>_<uuid>.jpg so that photos survive
 // the user deleting or replacing their gallery originals.
 //
+// The copy is baked upright. Camera JPEGs often store pixels in
+// sensor order and an EXIF orientation tag. Detection, thumbnails,
+// and the slot painter then share one pixel space.
+//
 // Alongside the full-resolution original, three JPEG thumbnails are
 // generated from the same directory:
 //   <base>_thumb300.jpg — 300×300 px export crop.
@@ -19,9 +23,10 @@
 // except via [renderThumbJpeg], which uses dart:ui internally.
 
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -109,6 +114,11 @@ class ImageStorage {
   /// photo flushes iOS's image-decode cache (which is keyed by
   /// path). The old file is **not** deleted here; pass the old
   /// relative path to [deleteSlotFile] before or after.
+  ///
+  /// When the source carries an EXIF orientation other than 1,
+  /// the saved JPEG is rotated so its pixels are upright and the
+  /// orientation tag is cleared. Read width and height from this
+  /// file after the method returns.
   static Future<String> copySlotImage({
     required String sourcePath,
     required int gazeId,
@@ -124,8 +134,26 @@ class ImageStorage {
     final destAbs = p.join(dir.path, filename);
 
     await File(sourcePath).copy(destAbs);
+    await _bakeCopiedJpeg(destAbs);
 
     return _toRelPath(destAbs);
+  }
+
+  /// Rewrites [destAbs] in place when EXIF orientation is not
+  /// already upright. A decode failure leaves the copied bytes.
+  static Future<void> _bakeCopiedJpeg(String destAbs) async {
+    try {
+      final file = File(destAbs);
+      final bytes = await file.readAsBytes();
+      final baked = await compute(
+        _bakeJpegOrientation,
+        Uint8List.fromList(bytes),
+      );
+      if (baked == null || baked.isEmpty) return;
+      await file.writeAsBytes(baked, flush: true);
+    } catch (_) {
+      // Keep the original copy. Detection still runs on it.
+    }
   }
 
   /// Generates (or regenerates) the three thumbnail JPEG files for
@@ -195,4 +223,110 @@ class ImageStorage {
       await dir.delete(recursive: true);
     }
   }
+}
+
+/// Rewrites a JPEG so its pixels are upright.
+///
+/// Returns null when [bytes] are already upright or cannot be
+/// decoded, so the caller keeps the original file.
+///
+/// [img.decodeImage] applies EXIF orientation and then clears the
+/// tag. The tag is read from the file bytes first, otherwise an
+/// oriented photo would look upright in memory and never be saved.
+Uint8List? _bakeJpegOrientation(Uint8List bytes) {
+  final orientation = _jpegOrientation(bytes);
+  if (orientation == null || orientation == 1) return null;
+
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+
+  decoded.exif.imageIfd.orientation = null;
+  return Uint8List.fromList(img.encodeJpg(decoded, quality: 95));
+}
+
+/// Reads a JPEG EXIF orientation, or null when the tag is absent.
+int? _jpegOrientation(Uint8List bytes) {
+  if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) {
+    return null;
+  }
+
+  var i = 2;
+  while (i + 4 < bytes.length) {
+    if (bytes[i] != 0xFF) return null;
+    i++;
+    while (i < bytes.length && bytes[i] == 0xFF) {
+      i++;
+    }
+    if (i >= bytes.length) return null;
+
+    final marker = bytes[i];
+    i++;
+    if (marker == 0xD9 || marker == 0xDA) return null;
+    if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+      continue;
+    }
+    if (i + 2 > bytes.length) return null;
+
+    final segLen = (bytes[i] << 8) | bytes[i + 1];
+    if (segLen < 2 || i + segLen > bytes.length) return null;
+    if (marker == 0xE1) {
+      final orientation = _orientationFromApp1(bytes, i + 2, i + segLen);
+      if (orientation != null) return orientation;
+    }
+    i += segLen;
+  }
+  return null;
+}
+
+/// Reads orientation (tag 0x0112) from one APP1 EXIF segment.
+int? _orientationFromApp1(Uint8List bytes, int start, int end) {
+  if (end - start < 14) return null;
+  final isExif =
+      bytes[start] == 0x45 &&
+      bytes[start + 1] == 0x78 &&
+      bytes[start + 2] == 0x69 &&
+      bytes[start + 3] == 0x66 &&
+      bytes[start + 4] == 0 &&
+      bytes[start + 5] == 0;
+  if (!isExif) return null;
+
+  final tiff = start + 6;
+  if (tiff + 8 > end) return null;
+  final little = bytes[tiff] == 0x49 && bytes[tiff + 1] == 0x49;
+  final big = bytes[tiff] == 0x4D && bytes[tiff + 1] == 0x4D;
+  if (!little && !big) return null;
+
+  int u16(int offset) {
+    final a = bytes[offset];
+    final b = bytes[offset + 1];
+    return little ? (b << 8) | a : (a << 8) | b;
+  }
+
+  int u32(int offset) {
+    final a = bytes[offset];
+    final b = bytes[offset + 1];
+    final c = bytes[offset + 2];
+    final d = bytes[offset + 3];
+    return little
+        ? (d << 24) | (c << 16) | (b << 8) | a
+        : (a << 24) | (b << 16) | (c << 8) | d;
+  }
+
+  if (u16(tiff + 2) != 0x2A) return null;
+  final ifd = tiff + u32(tiff + 4);
+  if (ifd < tiff || ifd + 2 > end) return null;
+
+  final count = u16(ifd);
+  var entry = ifd + 2;
+  for (var n = 0; n < count; n++) {
+    if (entry + 12 > end) return null;
+    if (u16(entry) == 0x0112) {
+      final type = u16(entry + 2);
+      if (type == 3) return u16(entry + 8);
+      if (type == 4) return u32(entry + 8);
+      return null;
+    }
+    entry += 12;
+  }
+  return null;
 }
